@@ -139,7 +139,8 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
         List<ProductApiResponse> productList = productRepository.ProductSearch(productApiRequest.getOrderFlag(), productApiRequest.getCategory(), productApiRequest.getSubCategory(), productApiRequest.getBrand(), productApiRequest.getBrand2(), productApiRequest.getBrand3(), productApiRequest.getBrand4(), productApiRequest.getBrand5(), productApiRequest.getBrand6(), productApiRequest.getBrand7(), productApiRequest.getBrand8(), productApiRequest.getBrand9(), productApiRequest.getBrand10(), productApiRequest.getBrand11(), productApiRequest.getBrand12(), productApiRequest.getBrand13(), productApiRequest.getBrand14(), productApiRequest.getBrand15(), productApiRequest.getBrand16(), productApiRequest.getBrand17(), productApiRequest.getBrand18(), productApiRequest.getBrand19(), productApiRequest.getBrand20(), productApiRequest.getGender(),  productApiRequest.getCollection(), productApiRequest.getCollection2(), productApiRequest.getCollection3(),productApiRequest.getCollection4(),productApiRequest.getCollection5(),productApiRequest.getCollection6(),productApiRequest.getCollection7(),productApiRequest.getCollection8(),productApiRequest.getCollection9(),productApiRequest.getCollection10(),
                 productApiRequest.getSizeType(), productApiRequest.getSizeType2(), productApiRequest.getSizeType3(), productApiRequest.getSizeType4(), productApiRequest.getSizeType5(), productApiRequest.getSizeType6(), productApiRequest.getSizeType7(), productApiRequest.getSizeType8(), productApiRequest.getSizeType9(), productApiRequest.getSizeType10(), productApiRequest.getSizeType11(), productApiRequest.getPrice1(), productApiRequest.getPrice2(), productApiRequest.getPrice3(), productApiRequest.getPrice4(), productApiRequest.getPrice5(), productApiRequest.getPrice6());
         List<ProductUserListApiResponse> productApiResponseList = productList.stream()
-                .map(product -> new ProductUserListApiResponse(product, salesRepository.findByProductId(product.getId()))).collect(Collectors.toList());
+                // 최저가는 ProductSearch 가 이미 mini 로 조회하므로, 행마다 쿼리를 다시 보내지 않는다 (N+1 제거)
+                .map(product -> new ProductUserListApiResponse(product, product.getMini())).collect(Collectors.toList());
         return Header.OK(productApiResponseList);
     }
 
@@ -301,7 +302,7 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
     // 사용자 검색 리스트
     public Header<List<ProductSearchListApiResponse>> searchList(String keywords, Pageable pageable){
         Page<Product> productList = productRepository.findAllByBrandOrCollectionOrCategoryOrNameOrKorNameOrModelNumber(PostStatus.게시중, keywords, pageable);
-        Long cnt = productRepository.countAllByByBrandOrCollectionOrCategoryOrNameOrKorNameOrModelNumber(PostStatus.게시중, keywords);
+        Long cnt = productList.getTotalElements(); // Page 가 이미 같은 조건의 count 를 갖고 있어 별도 count 쿼리를 보내지 않는다
         List<ProductSearchListApiResponse> productSearchListApiResponseList = productList.stream()
                 .map(ProductSearchListApiResponse::new).collect(Collectors.toList());
 
@@ -311,7 +312,7 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
     // 스타일 업로드 검색 리스트
     public Header<List<StyleSearchListApiResponse>> styleSearchList(String keywords, Pageable pageable){
         Page<Product> productList = productRepository.findAllByBrandOrCollectionOrCategoryOrNameOrKorNameOrModelNumber(PostStatus.게시중, keywords, pageable);
-        Long cnt = productRepository.countAllByByBrandOrCollectionOrCategoryOrNameOrKorNameOrModelNumber(PostStatus.게시중, keywords);
+        Long cnt = productList.getTotalElements(); // Page 가 이미 같은 조건의 count 를 갖고 있어 별도 count 쿼리를 보내지 않는다
         List<StyleSearchListApiResponse> styleSearchListApiResponseList = productList.stream()
                 .map(product -> new StyleSearchListApiResponse(product, salesRepository.findByProductId(product.getId()))).collect(Collectors.toList());
 

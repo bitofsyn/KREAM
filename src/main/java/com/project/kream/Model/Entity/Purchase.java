@@ -15,6 +15,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+// 상품별 상관 서브쿼리(거래 수·최저가·최고가 등)가 전체 스캔 대신 인덱스를 타도록 한다. 근거: benchmark/RESULTS.md
+@Table(indexes = @Index(name = "ix_purchase_product", columnList = "product_id, price"))
 @EntityListeners(AuditingEntityListener.class)
 @SequenceGenerator(
         name="seq_purchase",

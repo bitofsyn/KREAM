@@ -1,0 +1,193 @@
+##### 키워드 검색 - 페이지
+SQL_ID  f1z5crs3y7dyt, child number 10
+--------------------------------------
+select p.id, p.regdate, p.brand, p.category, p.collection, p.color, 
+p.gender, p.kor_name, p.model_number, p.name, p.post_status, p.release, 
+p.release_price, p.sub_category from product p where p.post_status = 
+:st and lower(p.brand||p.collection||p.category||p.name||p.kor_name||p.m
+odel_number) like :kw order by p.id desc fetch first :n rows only
+ 
+Plan hash value: 2228392288
+ 
+-------------------------------------------------------------------------------------------------------
+| Id  | Operation                     | Name        | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+-------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT              |             |      1 |        |     10 |00:00:00.01 |      10 |
+|*  1 |  VIEW                         |             |      1 |     11 |     10 |00:00:00.01 |      10 |
+|*  2 |   WINDOW NOSORT STOPKEY       |             |      1 |     11 |     10 |00:00:00.01 |      10 |
+|*  3 |    TABLE ACCESS BY INDEX ROWID| PRODUCT     |      1 |     40 |     10 |00:00:00.01 |      10 |
+|   4 |     INDEX FULL SCAN DESCENDING| SYS_C008370 |      1 |    275 |    221 |00:00:00.01 |       3 |
+-------------------------------------------------------------------------------------------------------
+ 
+Predicate Information (identified by operation id):
+---------------------------------------------------
+ 
+   1 - filter("from$_subquery$_002"."rowlimit_$$_rownumber"<=:N)
+   2 - filter(ROW_NUMBER() OVER ( ORDER BY INTERNAL_FUNCTION("P"."ID") DESC )<=:N)
+   3 - filter(("P"."POST_STATUS"=:ST AND LOWER("BRAND"||"COLLECTION"||"CATEGORY"||"NAME"||"KOR_
+              NAME"||"MODEL_NUMBER") LIKE :KW))
+ 
+
+##### 키워드 검색 - count
+SQL_ID  4b71r0h9kzx0w, child number 9
+-------------------------------------
+select count(p.id) from product p where p.post_status = :st and 
+lower(p.brand||p.collection||p.category||p.name||p.kor_name||p.model_num
+ber) like :kw
+ 
+Plan hash value: 2459643501
+ 
+-----------------------------------------------------------------------------------------------------
+| Id  | Operation             | Name              | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT      |                   |      1 |        |      1 |00:00:00.01 |      22 |
+|   1 |  SORT AGGREGATE       |                   |      1 |      1 |      1 |00:00:00.01 |      22 |
+|*  2 |   INDEX FAST FULL SCAN| IX_PRODUCT_SEARCH |      1 |     40 |     40 |00:00:00.01 |      22 |
+-----------------------------------------------------------------------------------------------------
+ 
+Predicate Information (identified by operation id):
+---------------------------------------------------
+ 
+   2 - filter(("P"."POST_STATUS"=:ST AND "P"."SYS_NC00015$" LIKE :KW))
+ 
+
+##### 필터 검색 (스니커즈+Nike)
+SQL_ID  6a52tdvm697t3, child number 5
+-------------------------------------
+select p.id, p.brand, p.collection, p.category, p.sub_category, 
+p.kor_name, p.name, p.gender,   p.release, p.release_price, 
+p.model_number, p.color, p.post_status, p.regdate,   (select 
+count(t.id) from transaction t where t.product_id = p.id) as amount,   
+(select min(s.price) from sales s where s.product_id = p.id) as mini,   
+(select max(pu.price) from purchase pu where pu.product_id = p.id) as 
+maxx,   (select (t.price - p.release_price) / p.release_price * 100 
+from transaction t     where t.regdate = (select max(t2.regdate) from 
+transaction t2 where t2.product_id = p.id)       and t.product_id = 
+p.id) as premium,   (select i.orig_file_name from pro_img i     where 
+i.id = (select min(i2.id) from pro_img i2 where i2.product_id = p.id)) 
+as origFileName from product p where p.category = :cat and p.brand = 
+:brand and p.brand is not null and p.collection is not null   and p.id 
+in (select distinct ps.product_id from pro_size ps)   and p.post_status 
+= :st order by amount desc
+ 
+Plan hash value: 514264733
+ 
+----------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                      | Name                   | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+----------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT               |                        |      1 |        |     20 |00:00:00.01 |     285 |       |       |          |
+|   1 |  SORT AGGREGATE                |                        |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|*  2 |   INDEX RANGE SCAN             | IX_TRANSACTION_PRODUCT |     20 |     10 |    168 |00:00:00.01 |      22 |       |       |          |
+|*  3 |  INDEX RANGE SCAN              | IX_TRANSACTION_PRODUCT |     20 |      1 |     20 |00:00:00.01 |      44 |       |       |          |
+|   4 |   SORT AGGREGATE               |                        |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|   5 |    FIRST ROW                   |                        |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|*  6 |     INDEX RANGE SCAN (MIN/MAX) | IX_TRANSACTION_PRODUCT |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|   7 |  TABLE ACCESS BY INDEX ROWID   | PRO_IMG                |     20 |      1 |     20 |00:00:00.01 |      67 |       |       |          |
+|*  8 |   INDEX UNIQUE SCAN            | SYS_C008381            |     20 |      1 |     20 |00:00:00.01 |      47 |       |       |          |
+|   9 |    SORT AGGREGATE              |                        |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|  10 |     FIRST ROW                  |                        |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|* 11 |      INDEX RANGE SCAN (MIN/MAX)| IX_PRO_IMG_PRODUCT     |     20 |      1 |     20 |00:00:00.01 |      22 |       |       |          |
+|  12 |  SORT ORDER BY                 |                        |      1 |     20 |     20 |00:00:00.01 |     285 |  6144 |  6144 | 6144  (0)|
+|* 13 |   HASH JOIN SEMI               |                        |      1 |     20 |     20 |00:00:00.01 |     152 |   807K|   807K| 1154K (0)|
+|* 14 |    HASH JOIN OUTER             |                        |      1 |     20 |     20 |00:00:00.01 |     130 |   811K|   811K| 1044K (0)|
+|  15 |     JOIN FILTER CREATE         | :BF0000                |      1 |     20 |     20 |00:00:00.01 |      77 |       |       |          |
+|* 16 |      HASH JOIN OUTER           |                        |      1 |     20 |     20 |00:00:00.01 |      77 |   814K|   814K| 1046K (0)|
+|  17 |       JOIN FILTER CREATE       | :BF0001                |      1 |     20 |     20 |00:00:00.01 |      24 |       |       |          |
+|* 18 |        TABLE ACCESS FULL       | PRODUCT                |      1 |     20 |     20 |00:00:00.01 |      24 |       |       |          |
+|  19 |       VIEW                     | VW_SSQ_2               |      1 |    963 |     18 |00:00:00.01 |      53 |       |       |          |
+|  20 |        HASH GROUP BY           |                        |      1 |    963 |     18 |00:00:00.01 |      53 |  1422K|  1422K|          |
+|  21 |         JOIN FILTER USE        | :BF0001                |      1 |   5000 |     71 |00:00:00.01 |      53 |       |       |          |
+|* 22 |          TABLE ACCESS FULL     | SALES                  |      1 |   5000 |     71 |00:00:00.01 |      53 |       |       |          |
+|  23 |     VIEW                       | VW_SSQ_1               |      1 |    968 |     20 |00:00:00.01 |      53 |       |       |          |
+|  24 |      HASH GROUP BY             |                        |      1 |    968 |     20 |00:00:00.01 |      53 |  1422K|  1422K|          |
+|  25 |       JOIN FILTER USE          | :BF0000                |      1 |   5000 |     75 |00:00:00.01 |      53 |       |       |          |
+|* 26 |        TABLE ACCESS FULL       | PURCHASE               |      1 |   5000 |     75 |00:00:00.01 |      53 |       |       |          |
+|  27 |    INDEX FAST FULL SCAN        | IX_PRO_SIZE_PRODUCT    |      1 |   6000 |   5995 |00:00:00.01 |      22 |       |       |          |
+----------------------------------------------------------------------------------------------------------------------------------------------
+ 
+Predicate Information (identified by operation id):
+---------------------------------------------------
+ 
+   2 - access("T"."PRODUCT_ID"=:B1)
+   3 - access("T"."PRODUCT_ID"=:B1 AND "T"."REGDATE"=)
+   6 - access("T2"."PRODUCT_ID"=:B1)
+   8 - access("I"."ID"=)
+  11 - access("I2"."PRODUCT_ID"=:B1)
+  13 - access("P"."ID"="PS"."PRODUCT_ID")
+  14 - access("ITEM_1"="P"."ID")
+  16 - access("ITEM_2"="P"."ID")
+  18 - filter(("P"."BRAND"=:BRAND AND "P"."CATEGORY"=:CAT AND "P"."POST_STATUS"=:ST AND "P"."COLLECTION" IS NOT NULL))
+  22 - filter(SYS_OP_BLOOM_FILTER(:BF0001,"S"."PRODUCT_ID"))
+  26 - filter(SYS_OP_BLOOM_FILTER(:BF0000,"PU"."PRODUCT_ID"))
+ 
+Note
+-----
+   - this is an adaptive plan
+ 
+
+##### 최저가 단건 (N+1 쿼리)
+SQL_ID  br3wvkg3jz7zt, child number 1
+-------------------------------------
+select min(s.price) from sales s where s.product_id = :id
+ 
+Plan hash value: 2021676274
+ 
+-----------------------------------------------------------------------------------------------------------
+| Id  | Operation                    | Name             | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT             |                  |      1 |        |      1 |00:00:00.01 |       2 |
+|   1 |  SORT AGGREGATE              |                  |      1 |      1 |      1 |00:00:00.01 |       2 |
+|   2 |   FIRST ROW                  |                  |      1 |      1 |      1 |00:00:00.01 |       2 |
+|*  3 |    INDEX RANGE SCAN (MIN/MAX)| IX_SALES_PRODUCT |      1 |      1 |      1 |00:00:00.01 |       2 |
+-----------------------------------------------------------------------------------------------------------
+ 
+Predicate Information (identified by operation id):
+---------------------------------------------------
+ 
+   3 - access("S"."PRODUCT_ID"=:ID)
+ 
+
+##### 인기 상품 TOP 12
+SQL_ID  28xvmpjv90htn, child number 2
+-------------------------------------
+select p.id,   (select i.orig_file_name from pro_img i     where i.id = 
+(select min(i2.id) from pro_img i2 where i2.product_id = p.id)) as 
+origFileName,   p.brand, p.name,   (select min(s.price) from sales s 
+where s.product_id = p.id) as mini,   (select count(t.id) from 
+transaction t where p.id = t.product_id) as amount from product p where 
+p.post_status = :st order by amount desc fetch first 12 rows only
+ 
+Plan hash value: 4220848856
+ 
+----------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                      | Name                   | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+----------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT               |                        |      1 |        |     12 |00:00:00.01 |     376 |       |       |          |
+|   1 |  TABLE ACCESS BY INDEX ROWID   | PRO_IMG                |     12 |      1 |     12 |00:00:00.01 |      29 |       |       |          |
+|*  2 |   INDEX UNIQUE SCAN            | SYS_C008381            |     12 |      1 |     12 |00:00:00.01 |      17 |       |       |          |
+|   3 |    SORT AGGREGATE              |                        |     12 |      1 |     12 |00:00:00.01 |       8 |       |       |          |
+|   4 |     FIRST ROW                  |                        |     12 |      1 |     12 |00:00:00.01 |       8 |       |       |          |
+|*  5 |      INDEX RANGE SCAN (MIN/MAX)| IX_PRO_IMG_PRODUCT     |     12 |      1 |     12 |00:00:00.01 |       8 |       |       |          |
+|   6 |  SORT AGGREGATE                |                        |    800 |      1 |    800 |00:00:00.01 |     271 |       |       |          |
+|*  7 |   INDEX RANGE SCAN             | IX_TRANSACTION_PRODUCT |    800 |     10 |   8101 |00:00:00.01 |     271 |       |       |          |
+|   8 |  SORT ORDER BY                 |                        |      1 |     12 |     12 |00:00:00.01 |     376 |  2048 |  2048 | 2048  (0)|
+|*  9 |   VIEW                         |                        |      1 |     12 |     12 |00:00:00.01 |     376 |       |       |          |
+|* 10 |    WINDOW SORT PUSHED RANK     |                        |      1 |    800 |     12 |00:00:00.01 |     347 |  2048 |  2048 | 2048  (0)|
+|* 11 |     HASH JOIN RIGHT OUTER      |                        |      1 |    800 |    800 |00:00:00.01 |      76 |  1995K|  1995K| 1645K (0)|
+|  12 |      VIEW                      | VW_SSQ_1               |      1 |    963 |    963 |00:00:00.01 |      53 |       |       |          |
+|  13 |       HASH GROUP BY            |                        |      1 |    963 |    963 |00:00:00.01 |      53 |  1173K|  1173K| 2649K (0)|
+|  14 |        TABLE ACCESS FULL       | SALES                  |      1 |   5000 |   5000 |00:00:00.01 |      53 |       |       |          |
+|* 15 |      TABLE ACCESS FULL         | PRODUCT                |      1 |    800 |    800 |00:00:00.01 |      23 |       |       |          |
+----------------------------------------------------------------------------------------------------------------------------------------------
+ 
+Predicate Information (identified by operation id):
+---------------------------------------------------
+ 
+   2 - access("I"."ID"=)
+   5 - access("I2"."PRODUCT_ID"=:B1)
+   7 - access("T"."PRODUCT_ID"=:B1)
+   9 - filter("from$_subquery$_007"."rowlimit_$$_rownumber"<=12)
+  10 - filter(ROW_NUMBER() OVER ( ORDER BY  DESC )<=12)
+  11 - access("ITEM_1"="P"."ID")
+  15 - filter("P"."POST_STATUS"=:ST)
+ 

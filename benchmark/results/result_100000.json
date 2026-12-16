@@ -1,0 +1,164 @@
+{
+ "products": 100000,
+ "limit_s": 900,
+ "tables": {
+  "product": 100000,
+  "transaction": 1000000,
+  "sales": 500000,
+  "purchase": 500000,
+  "pro_img": 200000,
+  "pro_size": 600000
+ },
+ "before": {
+  "키워드 검색 (흔한 단어 'nike')": {
+   "ms": 180.61,
+   "min_ms": 163.31,
+   "max_ms": 189.52,
+   "runs": 11,
+   "rows": 10,
+   "sql": 3,
+   "gets": 4311,
+   "digest": "3e5c1d41e1ed"
+  },
+  "키워드 검색 (결과 없는 단어)": {
+   "ms": 181.74,
+   "min_ms": 174.01,
+   "max_ms": 210.16,
+   "runs": 11,
+   "rows": 0,
+   "sql": 2,
+   "gets": 4483,
+   "digest": "97d170e1550e"
+  },
+  "필터 검색 (스니커즈+Nike)": {
+   "ms": 302028.97,
+   "min_ms": 302028.97,
+   "max_ms": 302028.97,
+   "runs": 1,
+   "rows": 2000,
+   "sql": 2001,
+   "gets": 40457515,
+   "digest": "f182e4b6bf26"
+  },
+  "필터 검색 (조건 없음, SHOP 첫 화면)": {
+   "timeout": 900,
+   "error": "DPY-4024: call timeout of 900000 ms exceeded"
+  },
+  "인기 상품 TOP 12 (메인)": {
+   "timeout": 900,
+   "error": "DPY-4024: call timeout of 900000 ms exceeded"
+  }
+ },
+ "indexes_mb": {
+  "ix_product_search": 13,
+  "ix_pro_img_product": 5,
+  "ix_pro_size_product": 14,
+  "ix_purchase_product": 11,
+  "ix_sales_product": 11,
+  "ix_transaction_product": 35
+ },
+ "index": {
+  "키워드 검색 (흔한 단어 'nike')": {
+   "ms": 92.19,
+   "min_ms": 87.9,
+   "max_ms": 97.17,
+   "runs": 11,
+   "rows": 10,
+   "sql": 3,
+   "gets": 3195,
+   "digest": "3e5c1d41e1ed"
+  },
+  "키워드 검색 (결과 없는 단어)": {
+   "ms": 152.96,
+   "min_ms": 134.86,
+   "max_ms": 196.96,
+   "runs": 11,
+   "rows": 0,
+   "sql": 2,
+   "gets": 3925,
+   "digest": "97d170e1550e"
+  },
+  "필터 검색 (스니커즈+Nike)": {
+   "ms": 504.54,
+   "min_ms": 422.29,
+   "max_ms": 535.4,
+   "runs": 11,
+   "rows": 2000,
+   "sql": 2001,
+   "gets": 39272,
+   "digest": "f182e4b6bf26"
+  },
+  "필터 검색 (조건 없음, SHOP 첫 화면)": {
+   "ms": 14436.32,
+   "min_ms": 14265.45,
+   "max_ms": 15416.09,
+   "runs": 5,
+   "rows": 80000,
+   "sql": 80001,
+   "gets": 479477,
+   "digest": "b74aecbe1010"
+  },
+  "인기 상품 TOP 12 (메인)": {
+   "ms": 351.26,
+   "min_ms": 295.38,
+   "max_ms": 385.37,
+   "runs": 11,
+   "rows": 12,
+   "sql": 1,
+   "gets": 54656,
+   "digest": "d49ed067cffb"
+  }
+ },
+ "index+code": {
+  "키워드 검색 (흔한 단어 'nike')": {
+   "ms": 48.02,
+   "min_ms": 42.31,
+   "max_ms": 50.54,
+   "runs": 11,
+   "rows": 10,
+   "sql": 2,
+   "gets": 1603,
+   "digest": "3e5c1d41e1ed"
+  },
+  "키워드 검색 (결과 없는 단어)": {
+   "ms": 101.66,
+   "min_ms": 97.49,
+   "max_ms": 154.27,
+   "runs": 11,
+   "rows": 0,
+   "sql": 1,
+   "gets": 2333,
+   "digest": "97d170e1550e"
+  },
+  "필터 검색 (스니커즈+Nike)": {
+   "ms": 322.27,
+   "min_ms": 238.77,
+   "max_ms": 330.16,
+   "runs": 11,
+   "rows": 2000,
+   "sql": 1,
+   "gets": 33272,
+   "digest": "f182e4b6bf26"
+  },
+  "필터 검색 (조건 없음, SHOP 첫 화면)": {
+   "ms": 1638.6,
+   "min_ms": 1246.44,
+   "max_ms": 2829.63,
+   "runs": 5,
+   "rows": 80000,
+   "sql": 1,
+   "gets": 239467,
+   "digest": "b74aecbe1010"
+  },
+  "인기 상품 TOP 12 (메인)": {
+   "ms": 300.32,
+   "min_ms": 246.28,
+   "max_ms": 344.51,
+   "runs": 11,
+   "rows": 12,
+   "sql": 1,
+   "gets": 54656,
+   "digest": "d49ed067cffb"
+  }
+ }
+}
