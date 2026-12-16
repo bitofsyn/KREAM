@@ -5,7 +5,6 @@ import com.project.kream.Model.enumclass.*;
 import com.project.kream.Model.response.ProductApiResponse;
 import com.project.kream.Model.response.ProductPopularApiResponse;
 import com.project.kream.Repository.Querydsl.ProductCustom;
-import oracle.ucp.proxy.annotation.Post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;

@@ -10,7 +10,7 @@ import javax.persistence.*;
 @AllArgsConstructor
 @Entity
 // 상품별 상관 서브쿼리(거래 수·최저가·최고가 등)가 전체 스캔 대신 인덱스를 타도록 한다. 근거: benchmark/RESULTS.md
-@Table(indexes = @Index(name = "ix_pro_size_product", columnList = "product_id, size_type"))
+@Table(indexes = @Index(name = "ix_pro_size_product", columnList = "product_id, sizeType"))
 @Builder
 @SequenceGenerator(
         name="seq_size",
