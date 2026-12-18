@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
@@ -68,7 +69,7 @@ class ApiAccessControlTest {
         mvc.perform(get("/api/customer_detail/{id}", me.getId())).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/Address_list/{id}", me.getId())).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/customer_list/일반")).andExpect(status().isUnauthorized());
-        mvc.perform(delete("/api/customer_delete/{id}", me.getId())).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/customer_delete/{id}", me.getId()).with(csrf())).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -94,6 +95,51 @@ class ApiAccessControlTest {
         assertThat(customerRepository.findById(me.getId()).orElseThrow().getUserpw()).isEqualTo(before);
     }
 
+    // ---------- CSRF ----------
+
+    @Test
+    void CSRF_토큰이_없는_변경_요청은_로그인한_회원이라도_403이다() throws Exception {
+        Address mine = saveAddress(me);
+
+        mvc.perform(delete("/api/Address_delete/{id}", mine.getId()).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/customer_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(me, "\"hp\":\"01000000000\"")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/customer_register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"email\":\"csrf@kream.test\",\"userpw\":\"" + PASSWORD + "\"}}"))
+                .andExpect(status().isForbidden());
+
+        assertThat(addressRepository.existsById(mine.getId())).isTrue();
+        assertThat(customerRepository.findById(me.getId()).orElseThrow().getHp()).isEqualTo("01011112222");
+        assertThat(customerRepository.findByEmail("csrf@kream.test")).isEmpty();
+    }
+
+    @Test
+    void 잘못된_CSRF_토큰도_거부한다() throws Exception {
+        Address mine = saveAddress(me);
+
+        mvc.perform(delete("/api/Address_delete/{id}", mine.getId()).with(as(me)).with(csrf().useInvalidToken()))
+                .andExpect(status().isForbidden());
+
+        assertThat(addressRepository.existsById(mine.getId())).isTrue();
+    }
+
+    @Test
+    void 로그인_폼에는_CSRF_토큰이_들어_있고_토큰_없이는_로그인할_수_없다() throws Exception {
+        mvc.perform(get("/login"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"_csrf\"")));
+        mvc.perform(post("/login_proc").param("email", me.getEmail()).param("userpw", PASSWORD))
+                .andExpect(status().isForbidden())
+                .andExpect(unauthenticated());
+    }
+
+    @Test
+    void 로그아웃은_링크로_동작한다() throws Exception {
+        mvc.perform(get("/logout").with(as(me)))
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(unauthenticated());
+    }
+
     // ---------- 일반 회원 ----------
 
     @Test
@@ -102,7 +148,7 @@ class ApiAccessControlTest {
         mvc.perform(get("/api/customer_list/일반").with(as(me))).andExpect(status().isForbidden());
         mvc.perform(get("/api/customer_info/{id}", other.getId()).with(as(me))).andExpect(status().isForbidden());
         mvc.perform(get("/api/dash_board").with(as(me))).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/pro_delete/1").with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/pro_delete/1").with(as(me)).with(csrf())).andExpect(status().isForbidden());
     }
 
     @Test
@@ -127,7 +173,7 @@ class ApiAccessControlTest {
 
     @Test
     void 다른_회원을_탈퇴시킬_수_없다() throws Exception {
-        mvc.perform(delete("/api/customer_delete/{id}", other.getId()).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/customer_delete/{id}", other.getId()).with(csrf()).with(as(me))).andExpect(status().isForbidden());
 
         assertThat(customerRepository.existsById(other.getId())).isTrue();
     }
@@ -138,17 +184,17 @@ class ApiAccessControlTest {
 
         mvc.perform(get("/api/Address_list/{id}", other.getId()).with(as(me))).andExpect(status().isForbidden());
         mvc.perform(get("/api/Address_detail/{id}", othersAddress.getId()).with(as(me))).andExpect(status().isForbidden());
-        mvc.perform(put("/api/Address_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/Address_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"id\":" + othersAddress.getId() + ",\"name\":\"탈취\"}}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(delete("/api/Address_delete/{id}", othersAddress.getId()).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/Address_delete/{id}", othersAddress.getId()).with(csrf()).with(as(me))).andExpect(status().isForbidden());
 
         assertThat(addressRepository.findById(othersAddress.getId()).orElseThrow().getName()).isEqualTo("홍길동");
     }
 
     @Test
     void 다른_회원_이름으로_주소를_등록할_수_없다() throws Exception {
-        mvc.perform(post("/api/Address_register").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/Address_register").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"customerId\":" + other.getId() + ",\"name\":\"침입\"}}"))
                 .andExpect(status().isForbidden());
 
@@ -162,7 +208,7 @@ class ApiAccessControlTest {
         mvc.perform(get("/api/Address_list/{id}", me.getId()).with(as(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].name").value("홍길동"));
-        mvc.perform(delete("/api/Address_delete/{id}", mine.getId()).with(as(me))).andExpect(status().isOk());
+        mvc.perform(delete("/api/Address_delete/{id}", mine.getId()).with(csrf()).with(as(me))).andExpect(status().isOk());
 
         assertThat(addressRepository.existsById(mine.getId())).isFalse();
     }
@@ -173,7 +219,7 @@ class ApiAccessControlTest {
         cartRepository.save(Cart.builder().product(product).customer(me).sizeType("270").build());
         Cart othersCart = cartRepository.save(Cart.builder().product(product).customer(other).sizeType("270").build());
 
-        mvc.perform(delete("/api/cart_delete/{productId}/{size}", product.getId(), "270").with(as(me)))
+        mvc.perform(delete("/api/cart_delete/{productId}/{size}", product.getId(), "270").with(as(me)).with(csrf()))
                 .andExpect(status().isOk());
 
         assertThat(cartRepository.findAll()).extracting(Cart::getId).containsExactly(othersCart.getId());
@@ -190,7 +236,7 @@ class ApiAccessControlTest {
     void 본인_주소를_수정하면_저장된다() throws Exception {
         Address mine = saveAddress(me);
 
-        mvc.perform(put("/api/Address_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/Address_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"id\":" + mine.getId() + ",\"name\":\"김철수\",\"hp\":\"01012345678\",\"zipcode\":\"54321\",\"detail1\":\"부산\",\"detail2\":\"202호\"}}"))
                 .andExpect(status().isOk());
 
@@ -211,7 +257,7 @@ class ApiAccessControlTest {
         mvc.perform(formLogin("/login_proc").userParameter("email").passwordParam("userpw").user(me.getEmail()).password("wrong"))
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error"));
-        mvc.perform(get("/login").param("error", ""))
+        mvc.perform(get("/login?error"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("이메일 또는 비밀번호가 일치하지 않습니다.")));
     }
@@ -220,7 +266,7 @@ class ApiAccessControlTest {
 
     @Test
     void 회원이_요청에_포인트와_등급을_실어도_바뀌지_않는다() throws Exception {
-        mvc.perform(patch("/api/customer_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/customer_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody(me, "\"point\":999999,\"rank\":\"DIAMOND\",\"hp\":\"01099990000\"")))
                 .andExpect(status().isOk());
 
@@ -232,7 +278,7 @@ class ApiAccessControlTest {
 
     @Test
     void 다른_회원의_정보는_수정할_수_없다() throws Exception {
-        mvc.perform(patch("/api/customer_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/customer_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody(other, "\"hp\":\"01000000000\"")))
                 .andExpect(status().isForbidden());
 
@@ -241,7 +287,7 @@ class ApiAccessControlTest {
 
     @Test
     void 현재_비밀번호가_틀리면_비밀번호를_바꿀_수_없다() throws Exception {
-        mvc.perform(patch("/api/customer_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/customer_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody(me, "\"userpw\":\"wrong\",\"newuserpw\":\"NewPassw0rd!\"")))
                 .andExpect(status().isBadRequest());
 
@@ -250,7 +296,7 @@ class ApiAccessControlTest {
 
     @Test
     void 현재_비밀번호가_맞으면_새_비밀번호가_암호화되어_저장된다() throws Exception {
-        mvc.perform(patch("/api/customer_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/customer_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody(me, "\"userpw\":\"" + PASSWORD + "\",\"newuserpw\":\"NewPassw0rd!\"")))
                 .andExpect(status().isOk());
 
@@ -261,20 +307,20 @@ class ApiAccessControlTest {
 
     @Test
     void 비밀번호_확인은_본문으로_받고_본인_것만_확인한다() throws Exception {
-        mvc.perform(post("/api/customer_pwcheck").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/customer_pwcheck").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"id\":" + me.getId() + ",\"userpw\":\"" + PASSWORD + "\"}}"))
                 .andExpect(status().isOk()).andExpect(content().string("true"));
-        mvc.perform(post("/api/customer_pwcheck").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/customer_pwcheck").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"id\":" + me.getId() + ",\"userpw\":\"wrong\"}}"))
                 .andExpect(status().isOk()).andExpect(content().string("false"));
-        mvc.perform(post("/api/customer_pwcheck").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/customer_pwcheck").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"id\":" + other.getId() + ",\"userpw\":\"" + PASSWORD + "\"}}"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void 다른_회원이_쓰는_이메일로는_바꿀_수_없다() throws Exception {
-        mvc.perform(patch("/api/customer_update").with(as(me)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/customer_update").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"id\":" + me.getId() + ",\"email\":\"" + other.getEmail() + "\"}}"))
                 .andExpect(status().isBadRequest());
 
@@ -283,7 +329,7 @@ class ApiAccessControlTest {
 
     @Test
     void 회원가입은_누구나_할_수_있지만_포인트와_권한은_요청_값을_따르지_않는다() throws Exception {
-        mvc.perform(post("/api/customer_register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/customer_register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"email\":\"new@kream.test\",\"userpw\":\"" + PASSWORD + "\",\"hp\":\"01077778888\",\"point\":999999,\"role\":\"ADMIN\"}}"))
                 .andExpect(status().isOk());
 
@@ -292,14 +338,14 @@ class ApiAccessControlTest {
         assertThat(saved.getRole()).isEqualTo(CustomerRole.USER);
         assertThat(saved.getUserpw()).isNotEqualTo(PASSWORD);
 
-        mvc.perform(post("/api/customer_register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/customer_register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"data\":{\"email\":\"new@kream.test\",\"userpw\":\"" + PASSWORD + "\"}}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void 요청_본문에_data가_없어도_500이_아니라_403으로_거부한다() throws Exception {
-        mvc.perform(post("/api/Address_register").with(as(me)).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/Address_register").with(as(me)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -316,7 +362,7 @@ class ApiAccessControlTest {
 
     @Test
     void 관리자는_회원의_포인트와_등급을_바꿀_수_있다() throws Exception {
-        mvc.perform(patch("/api/customer_update").with(as(admin)).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/customer_update").with(as(admin)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody(me, "\"point\":5000,\"rank\":\"GOLD\",\"hp\":\"01011112222\"")))
                 .andExpect(status().isOk());
 

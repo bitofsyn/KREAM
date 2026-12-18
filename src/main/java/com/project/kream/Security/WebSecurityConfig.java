@@ -14,6 +14,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
@@ -80,13 +81,15 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
     @Override
     protected void configure(HttpSecurity http) throws Exception {
         http
-                // TODO: 화면의 폼·ajax 호출에 토큰을 싣도록 바꾼 뒤 CSRF 보호를 켠다.
+                // CSRF 토큰을 XSRF-TOKEN 쿠키로 내려준다.
+                // axios 는 이 쿠키 값을 X-XSRF-TOKEN 헤더에 자동으로 실어 보내고, 로그인 폼은 th:action 이 hidden 필드를 넣어 준다.
                 .csrf()
-                    .disable()
+                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .and()
                 .authorizeRequests()
                     .antMatchers("/pages", "/pages/**").hasRole("ADMIN")
                     .antMatchers(ADMIN_API).hasRole("ADMIN")
-                    .antMatchers("/", "/join", "/login/find_email", "/login/find_password"
+                    .antMatchers("/", "/error", "/login", "/join", "/login/find_email", "/login/find_password"
                             , "/about", "/notice", "/notice_24/**"
                             , "/auth_polic", "/auth_polic/str", "/auth_polic/acc", "/auth_polic/ele", "/auth_polic/life"
                             , "/faq", "/faq/policy", "/faq/common", "/faq/buying", "/faq/selling"
@@ -111,7 +114,8 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                     .permitAll()
                     .and()
                 .logout()
-                    .logoutUrl("/logout")
+                    // 화면의 로그아웃이 링크(GET)라서 GET 요청도 로그아웃으로 받는다
+                    .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
                     .logoutSuccessUrl("/login") // 로그아웃 성공시 리다이렉트 주소
                     .permitAll()
                 .invalidateHttpSession(true); // 세션 날리기

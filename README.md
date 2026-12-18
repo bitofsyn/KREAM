@@ -113,6 +113,7 @@ cp src/main/resources/application-local.properties.example src/main/resources/ap
 | 테스트 | 검증 내용 |
 | --- | --- |
 | `ApiAccessControlTest` | 비로그인 / 본인 / 다른 회원 / 관리자별 API·페이지 접근 권한, 로그인, 회원 정보 수정 규칙 |
+| `CsrfCookieFlowTest` | 실제 서버에서 쿠키로 받은 CSRF 토큰을 헤더로 돌려보내는 흐름 |
 | `ImageStorageTest` | 업로드 파일 이름의 경로 조작 차단, 이미지 확장자 제한 |
 | `MailServiceTest` | 임시 비밀번호 생성 규칙과 암호화 저장 |
 | `PaginationTest`, `CustomerServiceTest` | 페이지 번호 묶음 계산, 이메일 마스킹 |
@@ -260,6 +261,7 @@ cp src/main/resources/application-local.properties.example src/main/resources/ap
 | 회원가입·수정 요청에 포인트·등급을 실으면 그대로 반영 | 포인트·등급은 관리자만 변경, 가입 시 포인트는 0에서 시작 |
 | 비밀번호 확인 시 비밀번호가 URL에 노출, 임시 비밀번호를 `Math.random`으로 생성 | 본문으로 전달, `SecureRandom`으로 생성 |
 | 업로드 파일 이름으로 저장 경로 조작(`../`) 가능, 확장자 제한 없음 | 파일 이름에서 경로를 제거하고 이미지 확장자만 허용 |
+| CSRF 보호가 꺼져 있어 로그인한 사용자의 브라우저로 변경 요청 위조 가능 | CSRF 보호 활성화. 토큰을 `XSRF-TOKEN` 쿠키로 내려 axios가 헤더에 자동으로 싣도록 구성 |
 
 **함께 고친 버그**
 
@@ -285,4 +287,5 @@ cp src/main/resources/application-local.properties.example src/main/resources/ap
 
 ### 보완할 점
 - 키워드 검색은 `LIKE '%키워드%'` 구조라 개선 폭이 작았습니다. 전문 검색 도입과 필터 검색 페이징, AWS 배포 환경에서의 재측정이 남아 있습니다.
-- CSRF 보호가 아직 꺼져 있고, 카드 정보가 평문으로 저장됩니다. 화면의 ajax 호출에 토큰을 싣는 작업과 결제 정보 저장 방식 변경이 남아 있습니다.
+- 카드 정보가 평문으로 저장됩니다. 결제 정보 저장 방식 변경이 남아 있습니다.
+- 좋아요·팔로우처럼 GET 으로 상태를 바꾸는 API 는 CSRF 보호 대상이 아니어서, POST 로 바꾸는 작업이 남아 있습니다.
