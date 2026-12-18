@@ -101,6 +101,21 @@ cp src/main/resources/application-local.properties.example src/main/resources/ap
 
 `application-local.properties`는 `.gitignore`에 등록되어 있어 커밋되지 않습니다.
 
+### 테스트
+
+테스트는 Oracle·메일·SMS 없이 인메모리 H2(Oracle 호환 모드)로 실행됩니다.
+
+```bash
+./gradlew test
+```
+
+| 테스트 | 검증 내용 |
+| --- | --- |
+| `ApiAccessControlTest` | 비로그인 / 본인 / 다른 회원 / 관리자별 API·페이지 접근 권한, 로그인, 회원 정보 수정 규칙 |
+| `ImageStorageTest` | 업로드 파일 이름의 경로 조작 차단, 이미지 확장자 제한 |
+| `MailServiceTest` | 임시 비밀번호 생성 규칙과 암호화 저장 |
+| `PaginationTest`, `CustomerServiceTest` | 페이지 번호 묶음 계산, 이메일 마스킹 |
+
 <br/>
 
 ## 화면 구성
