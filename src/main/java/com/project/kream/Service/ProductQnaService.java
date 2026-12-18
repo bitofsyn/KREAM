@@ -49,13 +49,7 @@ public class ProductQnaService extends BaseService<ProductQnaApiRequest, Product
                 .map(ProductQnaApiResponse::new)
                 .collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((productQnaList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > productQnaList.getTotalPages()) {
-            endPage = productQnaList.getTotalPages();
-        }
-        return Header.OK(productQnaApiResponseList, new Pagination(productQnaList, startPage, endPage));
+        return Header.OK(productQnaApiResponseList, Pagination.of(productQnaList));
     }
 
     public int delete(Long id){

@@ -25,18 +25,9 @@ public class CartService extends BaseService<CartApiRequest, CartApiResponse, Ca
         return cart.getId();
     }
 
-    public int delete(Long id){
-        Optional<Cart> cartOptional = baseRepository.findById(id);
-        if(cartOptional.isPresent()){
-            cartRepository.delete(cartOptional.get());
-            return 1;
-        }
-        return 0;
-    }
-
-    public Header delete(Long productId, String sizeType){
-        Cart cart = cartRepository.findByProductIdAndSizeType(productId, sizeType);
-        cartRepository.delete(cart);
+    /** 로그인한 회원이 해당 상품·사이즈로 담아 둔 찜만 지운다 */
+    public Header<CartApiResponse> delete(Long productId, String sizeType, Long customerId){
+        cartRepository.deleteAll(cartRepository.findAllByProductIdAndSizeTypeAndCustomerId(productId, sizeType, customerId));
         return Header.OK();
     }
 

@@ -32,12 +32,12 @@
                                     </div>
                                     <p class="input_error" id="email_input_error"></p>
                                 </div>
-                                <div class="input_box has_button" id="password_input_box">
+                                <div class="input_box has_button" th:classappend="${param.error != null} ? 'has_error'" id="password_input_box">
                                     <h3 class="input_title">비밀번호</h3>
                                     <div class="input_item">
                                         <input type="password" autocomplete="off" class="input_txt" id="password_input" name="userpw">
                                     </div>
-                                    <p class="input_error" id="password_input_error">  </p>
+                                    <p class="input_error" id="password_input_error" th:text="${param.error != null} ? '이메일 또는 비밀번호가 일치하지 않습니다.' : ''">  </p>
                                 </div>
                                 <div class="login_btn_box">
                                     <input type="submit" disabled="disabled"  class="btn full solid disabled" id="login_btn" value="로그인"> </input>

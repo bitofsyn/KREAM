@@ -314,7 +314,6 @@ public class ProductRepositoryImpl implements ProductCustom {
 
             return null;
         }
-        System.out.println(size);
         return proSize.sizeType.eq(size);
     }
 

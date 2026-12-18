@@ -34,8 +34,6 @@ public class StatusSchedule {
             if (i.getPeriod() < days) { //오늘 날짜-등록일 이 입찰기간보다 크면 마감일이 지난것이므로 상태 변경
                 i.setStatus1(PurchaseStatus1.종료);
                 purchaseRepository.save(i);
-            }else{
-                System.out.println("구매입찰 최신화 완료");
             }
         }
 
@@ -45,8 +43,6 @@ public class StatusSchedule {
             if(i.getPeriod()<days){
                 i.setStatus1(SalesStatus1.종료);
                 salesRepository.save(i);
-            }else{
-                System.out.println("판매입찰 최신화 완료");
             }
         }
 

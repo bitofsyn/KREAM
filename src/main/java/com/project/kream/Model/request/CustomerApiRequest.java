@@ -42,7 +42,8 @@ public class CustomerApiRequest {
                 .smsAllow(smsAllow)
                 .emailAllow(emailAllow)
                 .image(image)
-                .point(point)
+                // 가입 시 포인트는 요청 값과 무관하게 0 에서 시작한다
+                .point(0L)
                 .message(message)
                 .rank(CustomerRank.BRONZE)
                 .type(CustomerType.일반)

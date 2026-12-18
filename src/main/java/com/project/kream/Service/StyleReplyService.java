@@ -1,5 +1,6 @@
 package com.project.kream.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.project.kream.Model.Entity.Customer;
 import com.project.kream.Model.Entity.Style;
 import com.project.kream.Model.Entity.StyleCustomer;
@@ -30,6 +31,7 @@ public class StyleReplyService extends BaseService<StyleReplyApiRequest, StyleRe
     private final ReplyLikeService replyLikeService;
     private final ReplyLikeRepository replyLikeRepository;
 
+    @Transactional
     public Long create(Header<StyleReplyApiRequest> request) {
         StyleReplyApiRequest styleReplyApiRequest = request.getData();
         Long Reply = styleReplyApiRequest.getId();
@@ -61,6 +63,7 @@ public class StyleReplyService extends BaseService<StyleReplyApiRequest, StyleRe
 
 
 
+    @Transactional
     public Long update(Header<StyleReplyApiRequest> request){
         StyleReplyApiRequest styleReplyApiRequest = request.getData();
         StyleReply styleReply = styleReplyRepository.findById(styleReplyApiRequest.getId()).orElseThrow(() -> new IllegalArgumentException("해당 유저 없음"));
@@ -82,8 +85,9 @@ public class StyleReplyService extends BaseService<StyleReplyApiRequest, StyleRe
         return Header.OK(new StyleReplyPopApiResponse(style, styleHashTagNameApiResponseList, styleReplyDetailApiResponseList));
     }
 
+    @Transactional
     public void delete(Long id){
-        replyLikeRepository.deleteAllByCustomerId(id);
+        replyLikeRepository.deleteAllByReplyOrParentId(id);
         styleReplyRepository.replyDel(id);
     }
 

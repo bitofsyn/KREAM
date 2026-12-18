@@ -44,14 +44,8 @@ public class DeliveryService extends BaseService<DeliveryApiRequest, DeliveryApi
         List<DeliveryListApiResponse> deliveryListApiResponseList = deliveryList.stream()
                 .map(DeliveryListApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((deliveryList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > deliveryList.getTotalPages()) {
-            endPage = deliveryList.getTotalPages();
-        }
 
-        return Header.OK(deliveryListApiResponseList, new Pagination(deliveryList, startPage, endPage));
+        return Header.OK(deliveryListApiResponseList, Pagination.of(deliveryList));
     }
 
     public int delete(Long id){

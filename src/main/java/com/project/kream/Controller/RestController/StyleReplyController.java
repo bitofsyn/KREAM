@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.StyleReply;
 import com.project.kream.Model.Header;
@@ -19,11 +20,13 @@ import java.util.List;
 public class StyleReplyController extends CrudController<StyleReplyApiRequest, StyleReplyApiResponse, StyleReply> {
     private final StyleReplyService styleReplyService;
 
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/st_reply_register")
     public Long create(@RequestBody Header<StyleReplyApiRequest> request) {
         return styleReplyService.create(request);
     }
 
+    @PreAuthorize("@guard.ownsReply(#request.data?.id)")
     @PutMapping("/api/st_reply_update")
     public Long update(@RequestBody Header<StyleReplyApiRequest> request) {
         return styleReplyService.update(request);
@@ -34,6 +37,7 @@ public class StyleReplyController extends CrudController<StyleReplyApiRequest, S
         return styleReplyService.replyPop(styleId, customerId);
     }
 
+    @PreAuthorize("@guard.ownsReply(#id)")
     @DeleteMapping("/api/st_reply_delete/{id}")
     public void delete(@PathVariable Long id){
         styleReplyService.delete(id);

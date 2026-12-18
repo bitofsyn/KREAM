@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.ReplyLike;
 import com.project.kream.Model.request.ReplyLikeApiRequest;
@@ -16,13 +17,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReplyLikeRestController extends CrudController<ReplyLikeApiRequest, ReplyLikeApiResponse, ReplyLike> {
     private final ReplyLikeService replyLikeService;
 
+    @PreAuthorize("@guard.self(#customerId)")
     @GetMapping("/api/replyLike_like/{customerId}/{replyId}")
-    private Long like(@PathVariable Long customerId, @PathVariable Long replyId){
+    public Long like(@PathVariable Long customerId, @PathVariable Long replyId){
         return replyLikeService.like(customerId, replyId);
     }
 
     @GetMapping("/api/replyLike_liked/{customerId}/{replyId}")
-    private boolean liked(@PathVariable Long customerId, @PathVariable Long replyId){
+    public boolean liked(@PathVariable Long customerId, @PathVariable Long replyId){
         return replyLikeService.liked(customerId, replyId);
     }
 }

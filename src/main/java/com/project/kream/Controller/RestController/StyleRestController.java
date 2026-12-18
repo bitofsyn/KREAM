@@ -1,6 +1,7 @@
 package com.project.kream.Controller.RestController;
 
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.Style;
 import com.project.kream.Model.Header;
@@ -21,6 +22,7 @@ import java.util.List;
 public class StyleRestController extends CrudController<StyleApiRequest, StyleApiResponse, Style> {
     private final StyleService styleService;
 
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/style_register")
     public Long create(@RequestPart(value = "data") Header<StyleApiRequest> request, MultipartHttpServletRequest multipart){
         return styleService.create(request, multipart);
@@ -58,6 +60,7 @@ public class StyleRestController extends CrudController<StyleApiRequest, StyleAp
         return styleService.noStyleHashList(tagName);
     }
     //////////////////////
+    @PreAuthorize("@guard.ownsStyle(#id)")
     @PostMapping("/api/style_imgUpload/{id}")
     public Header<StyleApiResponse> imgUpload(@PathVariable Long id, MultipartHttpServletRequest multiRequest){
         return styleService.upload(id, multiRequest);
@@ -89,6 +92,7 @@ public class StyleRestController extends CrudController<StyleApiRequest, StyleAp
         return styleService.noDetailUserList(customerId);
     }
     ///////////////
+    @PreAuthorize("@guard.ownsStyle(#request.data?.id)")
     @PutMapping("/api/style_update")
     public Long update(@RequestPart(value = "data") Header<StyleApiRequest> request) {
         return styleService.update(request);
@@ -107,6 +111,7 @@ public class StyleRestController extends CrudController<StyleApiRequest, StyleAp
     }
 
     //스타일 삭제
+    @PreAuthorize("@guard.ownsStyle(#id)")
     @DeleteMapping("/api/style_delete/{id}")
     public int delete(@PathVariable Long id){
         return styleService.delete(id);

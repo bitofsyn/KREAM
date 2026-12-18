@@ -46,12 +46,25 @@ public class CustomerService extends BaseService<CustomerApiRequest, CustomerApi
 
     public Header<Long> create(Header<CustomerApiRequest> request) {
         CustomerApiRequest customerApiRequest = request.getData();
+        requireUnusedEmail(customerApiRequest.getEmail(), null);
         Customer customer1 = baseRepository.save(customerApiRequest.toEntity(passwordEncoder.encode(customerApiRequest.getUserpw())));
 
         String email = customer1.getEmail();
 
         styleCustomerService.create(customer1.getId(), email.substring(0,email.indexOf("@")));
         return Header.OK(customer1.getId());
+    }
+
+    /** 이메일은 로그인 아이디로 쓰이므로 다른 회원이 이미 쓰고 있으면 거부한다 */
+    private void requireUnusedEmail(String email, Long ownerId) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("이메일을 입력해 주세요.");
+        }
+        boolean usedByAnother = customerRepository.findAllByEmail(email).stream()
+                .anyMatch(customer -> !customer.getId().equals(ownerId));
+        if (usedByAnother) {
+            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+        }
     }
 
     public Header<CustomerApiResponse> read(Long id){
@@ -61,32 +74,46 @@ public class CustomerService extends BaseService<CustomerApiRequest, CustomerApi
 
 
     public int delete(Long id){
-        Optional<Customer> optionalCustomer = customerRepository.findById(id);
-        Customer newCustomer = optionalCustomer.get();
-       withdrawalService.create(newCustomer.getEmail(), newCustomer.getHp());
-
-        return optionalCustomer.map(customer -> {
-            baseRepository.delete(customer);
-            return 1;
-        }).orElseThrow(() -> new IllegalArgumentException("데이터가 없습니다."));
-    }
-
-    public Long session(String email){
-        Customer customer = customerRepository.getByEmail(email);
-        return customer.getId();
+        Customer customer = customerRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("데이터가 없습니다."));
+        withdrawalService.create(customer.getEmail(), customer.getHp());
+        customerRepository.delete(customer);
+        return 1;
     }
 
     public Boolean pwCheck(Long id, String userpw){
-        Customer customer = baseRepository.getById(id);
-        return passwordEncoder.matches(userpw, customer.getUserpw());
+        Customer customer = customerRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("해당 유저가 없음"));
+        return userpw != null && passwordEncoder.matches(userpw, customer.getUserpw());
     }
 
-    @Transactional
-    public Long update(Header<CustomerApiRequest> request) {
+    /**
+     * 회원 정보 수정.
+     * 포인트·등급·회원유형은 관리자만 바꿀 수 있고, 비밀번호는 현재 비밀번호가 맞을 때만(관리자는 예외) 바뀐다.
+     */
+    public Long update(Header<CustomerApiRequest> request, boolean admin) {
         CustomerApiRequest customerApiRequest = request.getData();
         Customer customer = customerRepository.findById(customerApiRequest.getId()).orElseThrow(() -> new IllegalArgumentException("해당유저 없음"));
 
-        customer.update(customerApiRequest.getEmail(), customer.getUserid(), customer.getUserpw(), customerApiRequest.getHp(), customerApiRequest.getShoesize(), customerApiRequest.getAgreement(), customerApiRequest.getPrivacyPolicy(), customerApiRequest.getSmsAllow(), customerApiRequest.getEmailAllow(), customerApiRequest.getImage(), customerApiRequest.getPoint(), customerApiRequest.getMessage());
+        requireUnusedEmail(customerApiRequest.getEmail(), customer.getId());
+
+        String userpw = customer.getUserpw();
+        String newPassword = customerApiRequest.getNewuserpw();
+        if (newPassword != null && !newPassword.isBlank()) {
+            if (!admin && !pwCheck(customer.getId(), customerApiRequest.getUserpw())) {
+                throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+            }
+            userpw = passwordEncoder.encode(newPassword);
+        }
+        Long point = admin && customerApiRequest.getPoint() != null ? customerApiRequest.getPoint() : customer.getPoint();
+
+        customer.update(customerApiRequest.getEmail(), customer.getUserid(), userpw, customerApiRequest.getHp(), customerApiRequest.getShoesize(), customerApiRequest.getAgreement(), customerApiRequest.getPrivacyPolicy(), customerApiRequest.getSmsAllow(), customerApiRequest.getEmailAllow(), customerApiRequest.getImage(), point, customerApiRequest.getMessage());
+        if (admin) {
+            if (customerApiRequest.getRank() != null) {
+                customer.setRank(customerApiRequest.getRank());
+            }
+            if (customerApiRequest.getType() != null) {
+                customer.setType(customerApiRequest.getType());
+            }
+        }
         return customerApiRequest.getId();
     }
 
@@ -96,33 +123,34 @@ public class CustomerService extends BaseService<CustomerApiRequest, CustomerApi
                 .map(CustomerListApiResponse::new)
                 .collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = (( customerList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage >  customerList.getTotalPages()) {
-            endPage =  customerList.getTotalPages();
-        }
 
-        return Header.OK(customerListApiResponseList, new Pagination(customerList, startPage, endPage));
+        return Header.OK(customerListApiResponseList, Pagination.of(customerList));
     }
 
     public void searchPW(String email, String hp){
+        // 가입 여부가 응답으로 드러나지 않도록, 일치하는 회원이 없으면 조용히 끝낸다
         Customer customer = customerRepository.findByEmailAndHp(email, hp);
-        mailService.execMail(customer.getEmail());
+        if (customer != null) {
+            mailService.sendTempPassword(customer);
+        }
     }
 
-    public StringBuffer searchEmail(String hp){
+    public String searchEmail(String hp){
         Customer customer = customerRepository.findByHp(hp);
-        StringBuffer sb = new StringBuffer();
-
-        sb.append(customer.getEmail());
-
-        int cnt = sb.substring(1, sb.indexOf("@")).length();
-
-        sb.replace(1, sb.indexOf("@")-1, "*".repeat(cnt));
-        return sb;
+        if (customer == null) {
+            throw new IllegalArgumentException("일치하는 회원이 없습니다.");
+        }
+        return maskEmail(customer.getEmail());
     }
 
+    /** 아이디의 첫 글자와 끝 글자만 남기고 가린다. 예) kream@kream.com -> k****m@kream.com */
+    static String maskEmail(String email) {
+        int at = email.indexOf('@');
+        if (at <= 1) {
+            return email;
+        }
+        return email.charAt(0) + "*".repeat(at - 1) + email.substring(at - 1);
+    }
 
     // 마이페이지
     public Header<CustomerMypage1ApiResponse> mypage(Long id){
@@ -236,14 +264,8 @@ public class CustomerService extends BaseService<CustomerApiRequest, CustomerApi
         List<CustomerSearchApiResponse> customerSearchApiResponseList = customerList.stream()
                 .map(CustomerSearchApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((customerList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > customerList.getTotalPages()) {
-            endPage = customerList.getTotalPages();
-        }
 
-        return Header.OK(customerSearchApiResponseList, new Pagination(customerList, startPage, endPage));
+        return Header.OK(customerSearchApiResponseList, Pagination.of(customerList));
     }
 
 }

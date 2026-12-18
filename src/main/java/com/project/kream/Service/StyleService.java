@@ -1,5 +1,6 @@
 package com.project.kream.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.project.kream.Model.Entity.*;
 import com.project.kream.Model.Header;
 import com.project.kream.Model.Pagination;
@@ -13,7 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
-import java.io.File;
+import com.project.kream.Util.ImageStorage;
+import java.io.UncheckedIOException;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -43,27 +45,22 @@ public class StyleService extends BaseService<StyleApiRequest, StyleApiResponse,
     private final ReplyLikeService replyLikeService;
     private final FollowService followService;
 
+    @Transactional
     public Long create(Header<StyleApiRequest> request, MultipartHttpServletRequest multipart) {
         StyleApiRequest styleApiRequest = request.getData();
         Style newStyle = styleRepository.save(styleApiRequest.toEntity(customerRepository.getById(styleApiRequest.getCustomerId())));
 
 
-        List<MultipartFile> fileList = multipart.getFiles("files");
-        String path = System.getProperty("user.dir") + "/src/main/resources/static/lib/styleImg";
 
-        for(MultipartFile mf : fileList){
-            String originFileName = mf.getOriginalFilename();
-            long fileSize = mf.getSize();
-
-            String safeFile = path + originFileName;
-
-            try{
-                mf.transferTo(new File(safeFile));
-                styleimgService.create(originFileName, fileSize,  safeFile,  newStyle.getId());
-            }catch (IllegalStateException e){
-                e.printStackTrace();
-            }catch (IOException e){
-                e.printStackTrace();
+        for (MultipartFile mf : multipart.getFiles("files")) {
+            if (mf.isEmpty()) {
+                continue;
+            }
+            try {
+                ImageStorage.Stored stored = ImageStorage.store(ImageStorage.STYLE_DIR, mf);
+                styleimgService.create(stored.name, stored.size, stored.path, newStyle.getId());
+            } catch (IOException e) {
+                throw new UncheckedIOException("이미지 저장에 실패했습니다.", e);
             }
         }
 
@@ -84,6 +81,7 @@ public class StyleService extends BaseService<StyleApiRequest, StyleApiResponse,
     }
 
 
+    @Transactional
     public Long update(Header<StyleApiRequest> request){
         StyleApiRequest styleApiRequest = request.getData();
         Style style = styleRepository.findById(styleApiRequest.getId()).orElseThrow(() -> new IllegalArgumentException("해당 유저 없음"));
@@ -111,32 +109,24 @@ public class StyleService extends BaseService<StyleApiRequest, StyleApiResponse,
     }
 
 
+    @Transactional
     public Header<StyleApiResponse> upload(Long id, MultipartHttpServletRequest multiRequest){
-        List<MultipartFile> fileList = multiRequest.getFiles("files");
-        String path = System.getProperty("user.dir") + "/src/main/resources/static/lib/styleImg";
 
         List<StyleImg> styleImgList = styleImgRepository.findAllByStyleId(id);
-        styleImgList.stream().map(styleImg ->{
-            File file = new File(styleImg.getFilePath());
-            if(file.exists()){
-                file.delete();
-            }
+        for (StyleImg styleImg : styleImgList) {
+            ImageStorage.delete(styleImg.getFilePath());
             styleImgRepository.delete(styleImg);
-            return Header.OK();
-        }).collect(Collectors.toList());
+        }
 
-        for(MultipartFile mf : fileList){
-            String originFileName = mf.getOriginalFilename();
-            long fileSize = mf.getSize();
-            String safeFile = path + originFileName;
-
-            try{
-                mf.transferTo(new File(safeFile));
-                styleimgService.create(originFileName, fileSize,  safeFile,  id);
-            }catch (IllegalStateException e){
-                e.printStackTrace();
-            }catch (IOException e){
-                e.printStackTrace();
+        for (MultipartFile mf : multiRequest.getFiles("files")) {
+            if (mf.isEmpty()) {
+                continue;
+            }
+            try {
+                ImageStorage.Stored stored = ImageStorage.store(ImageStorage.STYLE_DIR, mf);
+                styleimgService.create(stored.name, stored.size, stored.path, id);
+            } catch (IOException e) {
+                throw new UncheckedIOException("이미지 저장에 실패했습니다.", e);
             }
         }
         return Header.OK();

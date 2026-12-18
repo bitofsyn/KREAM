@@ -77,14 +77,8 @@ public class SalesService extends BaseService<SalesApiRequest, SalesApiResponse,
         List<SalesListApiResponse> salesListApiResponseList = salesEntities.stream()
                 .map(sales -> new SalesListApiResponse(sales.getProduct().getId(), sales)).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((salesEntities.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > salesEntities.getTotalPages()) {
-            endPage = salesEntities.getTotalPages();
-        }
 
-        return Header.OK(salesListApiResponseList, new Pagination(salesEntities, startPage, endPage));
+        return Header.OK(salesListApiResponseList, Pagination.of(salesEntities));
     }
 
     public Header delete(Long id){

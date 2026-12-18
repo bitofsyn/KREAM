@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.Product;
 import com.project.kream.Model.Header;
@@ -87,12 +88,14 @@ public class ProductRestController extends CrudController<ProductApiRequest, Pro
     }
 
     // buy빠이너루
+    @PreAuthorize("@guard.self(#customerId)")
     @GetMapping("/api/pro_buyfinal/{productId}/{customerId}/{size}/{price}/{date}")
     public Header<ProductBuyFinalApiResponse> buyFinal(@PathVariable Long productId, @PathVariable Long customerId, @PathVariable String size, @PathVariable Long price, @PathVariable Long date){
         return productService.buyFinal(productId, customerId, size, price, date);
     }
 
     // sell빠이너루
+    @PreAuthorize("@guard.self(#customerId)")
     @GetMapping("/api/pro_sellfinal/{productId}/{customerId}/{size}/{price}")
     public Header<ProductSellFinalResponse> sellFinal(@PathVariable Long productId, @PathVariable Long customerId, @PathVariable String size, @PathVariable Long price){
         return productService.sellFinal(productId, customerId, size, price);
@@ -141,6 +144,7 @@ public class ProductRestController extends CrudController<ProductApiRequest, Pro
     }
 
     // 사용자 관심상품
+    @PreAuthorize("@guard.self(#customerId)")
     @GetMapping("/api/pro_userlist_cart/{productId}/{customerId}")
     public Header<ProductUserListCartApiResponse> userListCart(@PathVariable Long productId, @PathVariable Long customerId){
         return productService.userListCart(productId, customerId);

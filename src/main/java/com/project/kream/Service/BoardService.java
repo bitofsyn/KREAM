@@ -52,14 +52,8 @@ public class BoardService extends BaseService<BoardApiRequest, BoardApiResponse,
                 .map(BoardApiResponse::new)
                 .collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((boardList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > boardList.getTotalPages()) {
-            endPage = boardList.getTotalPages();
-        }
 
-        return Header.OK(boardApiResponseList, new Pagination(boardList, startPage, endPage));
+        return Header.OK(boardApiResponseList, Pagination.of(boardList));
     }
     public Header<List<BoardSearchApiResponse>> noticeList(Pageable pageable){
         Page<Board> boardList = boardRepository.notice(pageable);
@@ -67,14 +61,8 @@ public class BoardService extends BaseService<BoardApiRequest, BoardApiResponse,
         List<BoardSearchApiResponse> boardSearchApiResponseList = boardList.stream()
                 .map(BoardSearchApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((boardList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > boardList.getTotalPages()) {
-            endPage = boardList.getTotalPages();
-        }
 
-        return Header.OK(boardSearchApiResponseList, new Pagination(boardList, startPage, endPage));
+        return Header.OK(boardSearchApiResponseList, Pagination.of(boardList));
     }
 
     public Header<List<BoardFaqApiResponse>> faqList(Pageable pageable){
@@ -83,14 +71,8 @@ public class BoardService extends BaseService<BoardApiRequest, BoardApiResponse,
         List<BoardFaqApiResponse> BoardFaqApiResponseList = boardList.stream()
                 .map(BoardFaqApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((boardList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > boardList.getTotalPages()) {
-            endPage = boardList.getTotalPages();
-        }
 
-        return Header.OK(BoardFaqApiResponseList, new Pagination(boardList, startPage, endPage));
+        return Header.OK(BoardFaqApiResponseList, Pagination.of(boardList));
     }
     public Header<List<BoardSearchApiResponse>> dataList(Header<BoardApiRequest> request, Pageable pageable){
         Page<Board> boardList = boardSpecification.searchCustomerList(request, pageable);
@@ -98,14 +80,8 @@ public class BoardService extends BaseService<BoardApiRequest, BoardApiResponse,
         List<BoardSearchApiResponse> boardSearchApiResponseList = boardList.stream()
                 .map(BoardSearchApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((boardList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > boardList.getTotalPages()) {
-            endPage = boardList.getTotalPages();
-        }
 
-        return Header.OK(boardSearchApiResponseList, new Pagination(boardList, startPage, endPage));
+        return Header.OK(boardSearchApiResponseList, Pagination.of(boardList));
     }
 
 

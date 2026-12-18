@@ -1,15 +1,16 @@
 package com.project.kream.Service;
 
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import net.nurigo.java_sdk.api.Message;
 import net.nurigo.java_sdk.exceptions.CoolsmsException;
-import org.json.simple.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Random;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PhoneService {
@@ -44,11 +45,9 @@ public class PhoneService {
         params.put("text", "KREAM 사이트를 이용하세요. https://kream.co.kr/");
         params.put("app_version", "test app 1.2");
         try {
-            JSONObject obj = coolsms.send(params);
-            System.out.println(obj.toString());
+            coolsms.send(params);
         } catch (CoolsmsException e) {
-            System.out.println(e.getMessage());
-            System.out.println(e.getCode());
+            log.warn("SMS 발송 실패 (code={}): {}", e.getCode(), e.getMessage());
         }
     }
 }

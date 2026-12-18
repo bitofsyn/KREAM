@@ -1,17 +1,60 @@
 package com.project.kream.Security;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
-@RequiredArgsConstructor
+import java.util.LinkedHashMap;
+
 @EnableWebSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
+
+    /** 관리자만 호출할 수 있는 API */
+    private static final String[] ADMIN_API = {
+            "/api/dash_board",
+            "/api/customer_list/**", "/api/customer_info/**", "/api/customer_dataList",
+            "/api/board_register", "/api/board_update", "/api/board_delete/**", "/api/board_dataList",
+            "/api/customer_Qna_detail/**", "/api/customer_Qna_update", "/api/customer_Qna_delete/**", "/api/customer_Qna_list",
+            "/api/product_Qna_detail/**", "/api/product_Qna_update", "/api/product_Qna_delete/**", "/api/product_Qna_list",
+            "/api/dev_register", "/api/dev_update", "/api/dev_list", "/api/dev_delete/**", "/api/dev_delivery/**",
+            "/api/pro_register", "/api/pro_update", "/api/pro_imgUpload/**", "/api/pro_adminlist",
+            "/api/pro_ad_detail/**", "/api/pro_delete/**", "/api/pro_dataList", "/api/pro_post_count",
+            "/api/prosize_register", "/api/prosize_update", "/api/prosize_delete/**",
+            "/api/purchase_update", "/api/purchase_list", "/api/purchase_nopayList", "/api/purchase_info/**",
+            "/api/sales_update", "/api/sales_list", "/api/sales_info/**",
+            "/api/with_list", "/api/with_dataList"
+    };
+
+    /** 로그인 없이 호출할 수 있는 조회 API */
+    private static final String[] PUBLIC_GET_API = {
+            "/api/main", "/api/pro_detail/**", "/api/pro_buy_info/**", "/api/pro_sell_info/**",
+            "/api/prosize_list", "/api/protag_list", "/api/hashtag_list", "/api/trans_list/**",
+            "/api/board_list/**", "/api/board_detail/**", "/api/board_noticeList", "/api/board_faqList",
+            "/api/style_hit_list/**", "/api/style_user_list/**", "/api/style_hash_list/**",
+            "/api/style_detailList/**", "/api/style_detail_user_List/**", "/api/style_search",
+            "/api/style_detail/**", "/api/style_customer_detail/**", "/api/st_reply_pop/**",
+            "/api/customer_searchpw/**", "/api/customer_searchEmail/**"
+    };
+
+    /** 로그인 없이 호출할 수 있는 POST API (회원가입, 상품 검색) */
+    private static final String[] PUBLIC_POST_API = {
+            "/api/customer_register",
+            "/api/pro_userlist", "/api/pro_usersearchlist/**", "/api/pro_searchlist/**", "/api/pro_style_searchlist/**"
+    };
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -19,38 +62,44 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         return new BCryptPasswordEncoder();
     }
 
+    /** 로그인하지 않은 요청 : API 는 401 로 응답하고, 화면은 로그인 페이지로 보낸다 */
+    private AuthenticationEntryPoint authenticationEntryPoint() {
+        LinkedHashMap<RequestMatcher, AuthenticationEntryPoint> entryPoints = new LinkedHashMap<>();
+        entryPoints.put(new AntPathRequestMatcher("/api/**"), new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
+        DelegatingAuthenticationEntryPoint entryPoint = new DelegatingAuthenticationEntryPoint(entryPoints);
+        entryPoint.setDefaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"));
+        return entryPoint;
+    }
+
     @Override
     public void configure(WebSecurity web) throws Exception {
-        // 인증을 무시하기 위한 설정(정적 파일 static)
-        web.ignoring().antMatchers( "/lib/**", "/api/**");
+        // 정적 파일만 필터 체인에서 제외한다. (/api/** 는 인증·인가 대상)
+        web.ignoring().antMatchers("/lib/**");
     }
 
     @Override
     protected void configure(HttpSecurity http) throws Exception {
         http
-                // 토큰검사를 비활성화 (페이지 url)
+                // TODO: 화면의 폼·ajax 호출에 토큰을 싣도록 바꾼 뒤 CSRF 보호를 켠다.
                 .csrf()
                     .disable()
                 .authorizeRequests()
+                    .antMatchers("/pages", "/pages/**").hasRole("ADMIN")
+                    .antMatchers(ADMIN_API).hasRole("ADMIN")
                     .antMatchers("/", "/join", "/login/find_email", "/login/find_password"
-                            , "/about", "/notice", "/notice_24"
+                            , "/about", "/notice", "/notice_24/**"
                             , "/auth_polic", "/auth_polic/str", "/auth_polic/acc", "/auth_polic/ele", "/auth_polic/life"
                             , "/faq", "/faq/policy", "/faq/common", "/faq/buying", "/faq/selling"
-                            ,"/search", "/product/**", "/api/**"
-                            ,"/social/trending", "/social/tags/**", "/social/popular", "/social/following/empty"
-                            , "/social/profile/**", "/social/following", "/pages/**"
+                            , "/search", "/product/**"
+                            , "/social/trending", "/social/tags/**", "/social/popular", "/social/following/empty"
+                            , "/social/profile/**", "/social/following"
                     ).permitAll()   // 모두 접근 가능
-                    .antMatchers().hasRole("USER")   // USER, ADMIN 만 접근 가능
-//                    .antMatchers(
-//                            "/pages/postm_info/**","/pages/notice/postmange","/pages/content/manage"
-//                            ,"/pages/inquire/product", "/pages/product_info/**", "/pages/product_edit/**", "/pages/inquire/customer"
-//                            ,"/pages/customer_info/**", "/pages/product_edit/**", "/pages/order/search","/pages/search_info/**"
-//                            ,"/pages/order/paycheck","/pages/order/delivery","/pages/order/bidcheck","/pages/order/sales"
-//                            ,"/pages/sales_info/**","/pages/product/regist","/pages/product/check","/pages/product/detail/**",
-//                            "/pages/product/edit/**","/pages","/pages/member/all","/pages/member/withdrawal"
-//                            ,"/pages/member/leave","/pages/rank/**","/pages/info/**","/pages/black/**","/pages/black_info/**"
-//                    ).hasRole("ADMIN") // ADMIN만 접근 가능
-                    .anyRequest().authenticated()   // 나머지 요청들은 권한의 종류에 상관 없이 권한이 있어야 접근 가능
+                    .antMatchers(HttpMethod.GET, PUBLIC_GET_API).permitAll()
+                    .antMatchers(HttpMethod.POST, PUBLIC_POST_API).permitAll()
+                    .anyRequest().authenticated()   // 나머지 요청은 로그인이 필요하다 (본인 확인은 @PreAuthorize)
+                .and()
+                .exceptionHandling()
+                    .authenticationEntryPoint(authenticationEntryPoint())
                 .and()
                 .formLogin()
                     .loginPage("/login") // 로그인 페이지 링크

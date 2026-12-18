@@ -61,7 +61,7 @@ public class Header<T> {
         return (Header<T>) Header.builder()
                 .transactionTime(LocalDateTime.now())
                 .resultCode("ERROR")
-                .description("ERROR")
+                .description(description)
                 .build();
     }
     // data, pagination, cnt

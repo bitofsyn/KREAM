@@ -1,5 +1,6 @@
 package com.project.kream.Repository;
 
+import java.util.List;
 import com.project.kream.Model.Entity.Customer;
 import com.project.kream.Model.enumclass.CustomerType;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
     // 이메일 찾기
     Customer findByEmailAndHp(String email, String hp);
     Optional<Customer> findByEmail(String email);
+
+    List<Customer> findAllByEmail(String email);
 
 
     // 비밀번호 찾기

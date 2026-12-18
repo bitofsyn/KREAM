@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.CustomerQna;
 import com.project.kream.Model.Header;
@@ -20,6 +21,7 @@ public class CustomerQnaRestController extends CrudController<CustomerQnaApiRequ
     private final CustomerQnaService customerQnaService;
 
     // 1:1 문의 등록
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/customer_Qna_register")
     public Long create(@RequestBody Header<CustomerQnaApiRequest> request) {
         return customerQnaService.create(request);

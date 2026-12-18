@@ -1,39 +1,19 @@
 package com.project.kream.Security;
 
-import org.springframework.security.authentication.*;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
-import javax.servlet.RequestDispatcher;
-import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 public class LoginfailureHandler implements AuthenticationFailureHandler {
+    /**
+     * 로그인 화면으로 되돌려 보낸다.
+     * 가입 여부가 드러나지 않도록 실패 원인(없는 계정 / 틀린 비밀번호)은 구분해서 알려 주지 않는다.
+     */
     @Override
-    public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) throws IOException, ServletException {
-
-        if (exception instanceof AuthenticationServiceException) {
-            request.setAttribute("loginFailMsg", "존재하지 않는 사용자입니다.");
-
-        } else if(exception instanceof BadCredentialsException) {
-            request.setAttribute("loginFailMsg", "아이디 또는 비밀번호가 틀립니다.");
-
-        } else if(exception instanceof LockedException) {
-            request.setAttribute("loginFailMsg", "잠긴 계정입니다..");
-
-        } else if(exception instanceof DisabledException) {
-            request.setAttribute("loginFailMsg", "비활성화된 계정입니다..");
-
-        } else if(exception instanceof AccountExpiredException) {
-            request.setAttribute("loginFailMsg", "만료된 계정입니다..");
-
-        } else if(exception instanceof CredentialsExpiredException) {
-            request.setAttribute("loginFailMsg", "비밀번호가 만료되었습니다.");
-        }
-
-        RequestDispatcher dispatcher = request.getRequestDispatcher("/login");
-        dispatcher.forward(request, response);
+    public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) throws IOException {
+        response.sendRedirect("/login?error");
     }
 }

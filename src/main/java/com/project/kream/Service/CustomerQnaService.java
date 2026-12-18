@@ -1,5 +1,6 @@
 package com.project.kream.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.project.kream.Model.Entity.CustomerQna;
 import com.project.kream.Model.Header;
 import com.project.kream.Model.Pagination;
@@ -23,12 +24,12 @@ public class CustomerQnaService extends BaseService<CustomerQnaApiRequest, Custo
     private final CustomerQnaRepository customerQnaRepository;
 
     public Long create(Header<CustomerQnaApiRequest> request) {
-        System.out.println(request);
         CustomerQnaApiRequest customerQnaApiRequest = request.getData();
         CustomerQna customerQna = customerQnaRepository.save(customerQnaApiRequest.toEntity(customerRepository.getById(customerQnaApiRequest.getCustomerId())));
         return customerQna.getId();
     }
 
+    @Transactional
     public Long update(Header<CustomerQnaApiRequest> request) {
         CustomerQnaApiRequest customerQnaApiRequest = request.getData();
         CustomerQna customerQna = customerQnaRepository.getById(customerQnaApiRequest.getId());
@@ -48,13 +49,7 @@ public class CustomerQnaService extends BaseService<CustomerQnaApiRequest, Custo
                 .map(CustomerQnaApiResponse::new)
                 .collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((customerQnaList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > customerQnaList.getTotalPages()) {
-            endPage = customerQnaList.getTotalPages();
-        }
-        return Header.OK(customerQnaApiResponseList, new Pagination(customerQnaList, startPage, endPage));
+        return Header.OK(customerQnaApiResponseList, Pagination.of(customerQnaList));
     }
 
     public int delete(Long id){

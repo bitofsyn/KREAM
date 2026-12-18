@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.StyleLike;
 import com.project.kream.Model.Header;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StyleLikeRestController extends CrudController<StyleLikeApiRequest, StyleLikeApiResponse, StyleLike> {
     private final StyleLikeService styleLikeService;
 
+    @PreAuthorize("@guard.self(#customerId)")
     @GetMapping("/api/styleLike_like/{customerId}/{styleId}")
     public Long like(@PathVariable Long customerId, @PathVariable Long styleId) {
         return styleLikeService.like(customerId, styleId);

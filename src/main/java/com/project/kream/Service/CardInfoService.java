@@ -1,5 +1,6 @@
 package com.project.kream.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.project.kream.Model.Entity.CardInfo;
 import com.project.kream.Model.Header;
 import com.project.kream.Model.request.CardInfoApiRequest;
@@ -21,7 +22,6 @@ public class CardInfoService extends BaseService<CardInfoApiRequest, CardInfoApi
 
     public Long create(Header<CardInfoApiRequest> request) {
         CardInfoApiRequest cardInfoApiRequest = request.getData();
-        System.out.println(request);
         CardInfo cardInfo = cardInfoRepository.save(cardInfoApiRequest.toEntity(customerRepository.getById(cardInfoApiRequest.getCustomerId())));
         return cardInfo.getId();
     }
@@ -44,9 +44,9 @@ public class CardInfoService extends BaseService<CardInfoApiRequest, CardInfoApi
     }
 
     // 기본 카드 수정
+    @Transactional
     public Long flagUpdate(Header<CardInfoApiRequest> request) {
         CardInfoApiRequest cardInfoApiRequest = request.getData();
-        System.out.println(request);
         CardInfo cardInfo = cardInfoRepository.findById(cardInfoApiRequest.getId()).orElseThrow(() -> new IllegalArgumentException("카드 정보 없음"));
         cardInfo.update(cardInfoApiRequest.getCardCompany(), cardInfo.getCardNumber(),cardInfo.getExpiration(),cardInfo.getBirthdate(),cardInfo.getCardpw(),cardInfo.getCardFlag(),cardInfo.getCustomer());
         return cardInfoApiRequest.getId();

@@ -1,5 +1,6 @@
 package com.project.kream.Model.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.project.kream.Model.Entity.CardInfo;
 import com.project.kream.Model.Entity.Customer;
 import com.project.kream.Model.enumclass.CardFlag;
@@ -18,7 +19,10 @@ public class CardInfoApiResponse {
     private String cardCompany;
     private String cardNumber;
     private String expiration;
+    // 화면에서 쓰지 않는 결제 인증 정보는 응답으로 내보내지 않는다
+    @JsonIgnore
     private String birthdate;
+    @JsonIgnore
     private String cardpw;
     private Long customerId;
 

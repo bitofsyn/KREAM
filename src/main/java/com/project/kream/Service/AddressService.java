@@ -1,5 +1,6 @@
 package com.project.kream.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.project.kream.Model.Entity.Address;
 import com.project.kream.Model.Header;
 import com.project.kream.Model.request.AddressApiRequest;
@@ -27,6 +28,7 @@ public class AddressService extends BaseService<AddressApiRequest, AddressApiRes
     }
 
     // 주소 수정
+    @Transactional
     public Long update(Header<AddressApiRequest> request) {
         AddressApiRequest addressApiRequest = request.getData();
         Address address = addressRepository.findById(addressApiRequest.getId()).orElseThrow(() -> new IllegalArgumentException("해당 주소 없음"));
@@ -36,6 +38,7 @@ public class AddressService extends BaseService<AddressApiRequest, AddressApiRes
     }
 
     // 기본 배송지 수정(Service)
+    @Transactional
     public Long flagUpdate(Header<AddressApiRequest> request) {
         AddressApiRequest addressApiRequest = request.getData();
         Address address = addressRepository.getById(addressApiRequest.getId());

@@ -1,5 +1,6 @@
 package com.project.kream.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.project.kream.Model.Entity.*;
 import com.project.kream.Model.Header;
 import com.project.kream.Model.Pagination;
@@ -51,6 +52,7 @@ public class PurchaseService extends BaseService<PurchaseApiRequest, PurchaseApi
         return purcharseId;
     }
 
+    @Transactional
     public Long update(Header<PurchaseApiRequest> request) {
         PurchaseApiRequest purchaseApiRequest = request.getData();
         Purchase purchase = purchaseRepository.getById(purchaseApiRequest.getId());
@@ -65,14 +67,8 @@ public class PurchaseService extends BaseService<PurchaseApiRequest, PurchaseApi
         List<PurchaseListApiResponse> purchaseListApiResponseList = purchaseList.stream()
                 .map(PurchaseListApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((purchaseList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > purchaseList.getTotalPages()) {
-            endPage = purchaseList.getTotalPages();
-        }
 
-        return Header.OK(purchaseListApiResponseList, new Pagination(purchaseList, startPage, endPage));
+        return Header.OK(purchaseListApiResponseList, Pagination.of(purchaseList));
     }
 
     public int delete(Long id){
@@ -120,14 +116,8 @@ public class PurchaseService extends BaseService<PurchaseApiRequest, PurchaseApi
         List<PurchaseNopayApiResponse> purchaseNopayApiResponseList = purchaseList.stream()
                 .map(PurchaseNopayApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((purchaseList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > purchaseList.getTotalPages()) {
-            endPage = purchaseList.getTotalPages();
-        }
 
-        return Header.OK(purchaseNopayApiResponseList, new Pagination(purchaseList, startPage, endPage));
+        return Header.OK(purchaseNopayApiResponseList, Pagination.of(purchaseList));
     }
 
 

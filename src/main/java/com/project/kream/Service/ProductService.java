@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 
-import java.io.File;
+import com.project.kream.Util.ImageStorage;
+import java.io.UncheckedIOException;
 import java.io.IOException;
 import java.text.ParseException;
 import java.util.*;
@@ -45,25 +46,20 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
 
 
 
+    @Transactional
     public Header<Long> create(ProductApiRequest request, MultipartHttpServletRequest mutilRequest) {
         Product newproEntity = baseRepository.save(request.toEntity());
 
-        List<MultipartFile> fileList = mutilRequest.getFiles("files");
-        String path = System.getProperty("user.dir") + "/src/main/resources/static/lib/product/";
 
-        for(MultipartFile mf : fileList){
-            if(mf.getSize() >0){
-                String originFileName = mf.getOriginalFilename();
-                long fileSize = mf.getSize();
-                String safeFile = path + originFileName;
-                try{
-                    mf.transferTo(new File(safeFile));
-                    proimgService.create(originFileName, fileSize,  safeFile,  newproEntity.getId());
-                }catch (IllegalStateException e){
-                    e.printStackTrace();
-                }catch (IOException e){
-                    e.printStackTrace();
-                }
+        for (MultipartFile mf : mutilRequest.getFiles("files")) {
+            if (mf.isEmpty()) {
+                continue;
+            }
+            try {
+                ImageStorage.Stored stored = ImageStorage.store(ImageStorage.PRODUCT_DIR, mf);
+                proimgService.create(stored.name, stored.size, stored.path, newproEntity.getId());
+            } catch (IOException e) {
+                throw new UncheckedIOException("이미지 저장에 실패했습니다.", e);
             }
         }
         return Header.OK(newproEntity.getId());
@@ -76,33 +72,24 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
         return Header.OK(request.getId());
     }
 
+    @Transactional
     public Header<ProductApiResponse> upload(Long id, MultipartHttpServletRequest mutilRequest){
-        List<MultipartFile> fileList = mutilRequest.getFiles("files");
-        String path = System.getProperty("user.dir") + "/src/main/resources/static/lib/product/";
 
         List<ProImg> proImgList = proimgRepository.findAllByProductId(id);
-        proImgList.stream().map(proImg ->{
-            File file = new File(proImg.getFilePath());
-            if(file.exists()){
-                file.delete();
-            }
+        for (ProImg proImg : proImgList) {
+            ImageStorage.delete(proImg.getFilePath());
             proimgRepository.delete(proImg);
-            return Header.OK();
-        }).collect(Collectors.toList());
+        }
 
-        for(MultipartFile mf : fileList){
-            if(mf.getSize()>0) {
-                String originFileName = mf.getOriginalFilename();
-                long fileSize = mf.getSize();
-                String safeFile = path + originFileName;
-                try {
-                    mf.transferTo(new File(safeFile));
-                    proimgService.create(originFileName, fileSize, safeFile, id);
-                } catch (IllegalStateException e) {
-                    e.printStackTrace();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
+        for (MultipartFile mf : mutilRequest.getFiles("files")) {
+            if (mf.isEmpty()) {
+                continue;
+            }
+            try {
+                ImageStorage.Stored stored = ImageStorage.store(ImageStorage.PRODUCT_DIR, mf);
+                proimgService.create(stored.name, stored.size, stored.path, id);
+            } catch (IOException e) {
+                throw new UncheckedIOException("이미지 저장에 실패했습니다.", e);
             }
         }
         return Header.OK();
@@ -114,13 +101,7 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
         List<ProductAdminListApiResponse> productAdminListApiResponses = productList.stream()
                 .map(ProductAdminListApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((productList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > productList.getTotalPages()) {
-            endPage = productList.getTotalPages();
-        }
-        return Header.OK(productAdminListApiResponses, new Pagination(productList, startPage, endPage));
+        return Header.OK(productAdminListApiResponses, Pagination.of(productList));
     }
 
 
@@ -280,13 +261,7 @@ public class ProductService extends BaseService<ProductApiRequest, ProductApiRes
         List<ProductSearchApiResponse> productSearchApiResponseList = productList.stream()
                 .map(ProductSearchApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((productList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > productList.getTotalPages()) {
-            endPage = productList.getTotalPages();
-        }
-        return Header.OK(productSearchApiResponseList, new Pagination(productList, startPage, endPage));
+        return Header.OK(productSearchApiResponseList, Pagination.of(productList));
     }
 
 

@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.StyleCustomer;
 import com.project.kream.Model.Header;
@@ -19,6 +20,7 @@ public class StyleCustomerRestController extends CrudController<StyleCustomerApi
         return styleCustomerService.detail(customerId);
     }
 
+    @PreAuthorize("@guard.ownsStyleCustomer(#request.data?.id)")
     @PutMapping("/api/style_customer_update")
     public Header<Long> update(@RequestBody Header<StyleCustomerApiRequest> request){
         return styleCustomerService.update(request);

@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.Follow;
 import com.project.kream.Model.request.FollowApiRequest;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class FollowRestController extends CrudController<FollowApiRequest, FollowApiResponse, Follow> {
     private final FollowService followService;
 
+    @PreAuthorize("@guard.self(#followerId)")
     @GetMapping("/api/follow_link/{followingId}/{followerId}")
     public boolean link(@PathVariable Long followingId, @PathVariable Long followerId) {
         return followService.link(followingId, followerId);

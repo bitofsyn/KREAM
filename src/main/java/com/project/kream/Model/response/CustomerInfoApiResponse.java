@@ -1,5 +1,6 @@
 package com.project.kream.Model.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.project.kream.Model.Entity.Customer;
 import com.project.kream.Model.enumclass.CustomerRank;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,8 @@ import java.util.List;
 @Builder
 public class CustomerInfoApiResponse {
     private String userid;
+    // 비밀번호 해시는 응답으로 내보내지 않는다
+    @JsonIgnore
     private String userpw;
     private String name;
     private String hp;

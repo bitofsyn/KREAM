@@ -1,6 +1,7 @@
 package com.project.kream.Controller.RestController;
 
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.Sales;
 import com.project.kream.Model.Header;
@@ -24,6 +25,7 @@ public class SalesRestController extends CrudController<SalesApiRequest, SalesAp
     private final SalesService salesService;
 
     //판매 입찰 등록
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/sales_register")
     public Header<Long> create(@RequestBody Header<SalesApiRequest> request) {
             return salesService.create(request);
@@ -42,18 +44,21 @@ public class SalesRestController extends CrudController<SalesApiRequest, SalesAp
     }
 
     //판매 입찰 ID로 상세 내용 조회
+    @PreAuthorize("@guard.ownsSales(#id)")
     @GetMapping("/api/sales_detail/{id}")
     public Header<SalesApiResponse> salesdetail(@PathVariable(name="id") Long id) {
         return salesService.detail(id);
     }
 
     //해당 id의 판매입찰 데이터 삭제
+    @PreAuthorize("@guard.ownsSales(#id)")
     @DeleteMapping("/api/sales_delete/{id}")
     public Header<SalesApiResponse> delete(@PathVariable Long id){
             return salesService.delete(id);
             }
 
     // 판매내역 상세
+    @PreAuthorize("@guard.ownsSales(#id)")
     @GetMapping("/api/sales_detailInfo/{id}")
     public Header<SalesUserApiResponse> detailInfo(@PathVariable Long id){
         return salesService.detailInfo(id);

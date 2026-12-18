@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.ProductQna;
 import com.project.kream.Model.Header;
@@ -19,6 +20,7 @@ import java.util.List;
 public class ProductQnaRestController extends CrudController<ProductQnaApiRequest, ProductQnaApiResponse, ProductQna> {
     private final ProductQnaService productQnaService;
 
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/product_Qna_register")
     public Header<Long> create(@RequestBody Header<ProductQnaApiRequest> request) {
         return productQnaService.create(request);

@@ -52,14 +52,8 @@ public class WithdrawalService extends BaseService<WithdrawalApiRequest, Withdra
         List<WithdrawalApiResponse> withdrawalApiResponseList = withdrawalList.stream()
                 .map(WithdrawalApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((withdrawalList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > withdrawalList.getTotalPages()) {
-            endPage = withdrawalList.getTotalPages();
-        }
 
-        return Header.OK(withdrawalApiResponseList, new Pagination(withdrawalList, startPage, endPage));
+        return Header.OK(withdrawalApiResponseList, Pagination.of(withdrawalList));
     }
 
     // 조건 검색
@@ -69,15 +63,9 @@ public class WithdrawalService extends BaseService<WithdrawalApiRequest, Withdra
         List<WithdrawalApiResponse> withdrawalApiResponseList = withdrawalList.stream()
                 .map(WithdrawalApiResponse::new).collect(Collectors.toList());
 
-        int countPage = 5;
-        int startPage = ((withdrawalList.getNumber()) / countPage) * countPage + 1;
-        int endPage = startPage + countPage - 1;
-        if(endPage > withdrawalList.getTotalPages()) {
-            endPage = withdrawalList.getTotalPages();
-        }
 
 
-        return Header.OK(withdrawalApiResponseList, new Pagination(withdrawalList, startPage, endPage));
+        return Header.OK(withdrawalApiResponseList, Pagination.of(withdrawalList));
 
     }
 }

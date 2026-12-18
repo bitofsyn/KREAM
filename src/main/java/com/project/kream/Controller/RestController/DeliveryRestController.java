@@ -30,7 +30,6 @@ public class DeliveryRestController extends CrudController<DeliveryApiRequest, D
     //배송정보 업데이트
     @PutMapping("/api/dev_update")
     public Long update(@RequestBody Header<DeliveryApiRequest> request) {
-        System.out.println(request);
         return deliveryService.update(request);
     }
 

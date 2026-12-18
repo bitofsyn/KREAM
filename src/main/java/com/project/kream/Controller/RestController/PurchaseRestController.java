@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.Purchase;
 import com.project.kream.Model.Header;
@@ -20,6 +21,7 @@ public class PurchaseRestController extends CrudController<PurchaseApiRequest, P
     private final PurchaseService purchaseService;
 
     //구매입찰 등록
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/purchase_register")
     public Long create(@RequestBody Header<PurchaseApiRequest> request) {
         return purchaseService.create(request);
@@ -50,12 +52,14 @@ public class PurchaseRestController extends CrudController<PurchaseApiRequest, P
     }
 
     // 구매내역 상세
+    @PreAuthorize("@guard.ownsPurchase(#id)")
     @GetMapping("/api/purchase_detail/{id}")
     public Header<PurchaseUserApiResponse> detailInfo(@PathVariable Long id){
         return purchaseService.detailInfo(id);
     }
 
     //해당 id의 구매입찰 데이터 삭제
+    @PreAuthorize("@guard.ownsPurchase(#id)")
     @DeleteMapping("/api/purchase_delete/{id}")
     public int delete(@PathVariable Long id){
         return purchaseService.delete(id);

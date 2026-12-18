@@ -1,5 +1,6 @@
 package com.project.kream.Repository;
 
+import org.springframework.data.jpa.repository.Query;
 import com.project.kream.Model.Entity.ReplyLike;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -14,5 +15,6 @@ public interface ReplyLikeRepository extends JpaRepository<ReplyLike, Long> {
 
     @Modifying
     @Transactional
-    void deleteAllByCustomerId(Long customerId);
+    @Query("delete from ReplyLike r where r.styleReply.id in (select s.id from StyleReply s where s.id = ?1 or s.parentId = ?1)")
+    void deleteAllByReplyOrParentId(Long replyId);
 }

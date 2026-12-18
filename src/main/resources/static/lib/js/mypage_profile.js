@@ -98,8 +98,9 @@ let isCorrect=false;  // 비밀번호 일치여부 확인 위함
 userpw = $("#password_input2").val();
 
 document.getElementById('confirmPasswordBtn').addEventListener('click',()=>{
-    axios.get('/api/customer_pwcheck/'+sessionId+'/'+$("#password_input1").val(), {
-
+    // 비밀번호가 주소에 남지 않도록 본문으로 보낸다
+    axios.post('/api/customer_pwcheck', {
+        data: { id: sessionId, userpw: $("#password_input1").val() }
     }).then(function (response){
         isCorrect = response.data;
         if(isCorrect) {
@@ -117,8 +118,14 @@ document.getElementById('confirmPasswordBtn').addEventListener('click',()=>{
 // 저장하기
 document.getElementById('sendPasswordBtn').addEventListener('click',()=>{
     if(isCorrect){
+        // 서버가 현재 비밀번호를 다시 확인한 뒤 새 비밀번호로 바꾼다
+        userpw = document.getElementById('password_input1').value;
         newuserpw = document.getElementById('password_input2').value;
-        update();       // 업데이트 axios 실행
+        update();
+        // 이후 다른 항목을 수정할 때 비밀번호가 다시 전송되지 않도록 비운다
+        userpw = null;
+        newuserpw = null;
+        isCorrect = false;       // 업데이트 axios 실행
     }else{
         alert('이전 비밀번호 확인버튼을 눌러주세요.');
     }

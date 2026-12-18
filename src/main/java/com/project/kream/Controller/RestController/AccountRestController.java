@@ -1,5 +1,6 @@
 package com.project.kream.Controller.RestController;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.project.kream.Controller.CrudController;
 import com.project.kream.Model.Entity.Account;
 import com.project.kream.Model.Header;
@@ -15,18 +16,21 @@ public class AccountRestController extends CrudController<AccountApiRequest, Acc
     private final AccountService accountService;
 
     // 계좌 등록
+    @PreAuthorize("@guard.self(#request.data?.customerId)")
     @PostMapping("/api/account_register")
     public Long create(@RequestBody Header<AccountApiRequest> request) {
         return accountService.create(request);
     }
 
     // 계좌 수정
+    @PreAuthorize("@guard.ownsAccount(#request.data?.id)")
     @PutMapping("/api/account_update")
     public Long update(@RequestBody Header<AccountApiRequest> request) {
         return accountService.update(request);
     }
 
     // 계좌 상세내용
+    @PreAuthorize("@guard.self(#id)")
     @GetMapping("/api/account_detail/{id}")
     public Header<AccountApiResponse> read(@PathVariable Long id){
         return accountService.read(id);
