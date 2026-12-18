@@ -43,6 +43,7 @@ class ApiAccessControlTest {
     @Autowired CustomerRepository customerRepository;
     @Autowired AddressRepository addressRepository;
     @Autowired CartRepository cartRepository;
+    @Autowired com.project.kream.Repository.ProImgRepository proImgRepository;
     @Autowired com.project.kream.Repository.FollowRepository followRepository;
     @Autowired com.project.kream.Repository.StyleCustomerRepository styleCustomerRepository;
     @Autowired ProductRepository productRepository;
@@ -286,6 +287,60 @@ class ApiAccessControlTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("이메일 또는 비밀번호가 일치하지 않습니다.")));
     }
 
+    // ---------- 구매·판매 확정 화면 ----------
+
+    @Test
+    void 구매_확정_화면이_호출하는_주소로_상품과_내_배송지를_조회한다() throws Exception {
+        Product product = saveProductWithImage();
+        saveAddress(me);
+
+        mvc.perform(get("/api/pro_buyfinal/{productId}/{customerId}/{size}/{price}/{date}", product.getId(), me.getId(), "270", 150000, 30).with(as(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Jordan 1"))
+                .andExpect(jsonPath("$.data.originFileName").value("jordan.png"))
+                .andExpect(jsonPath("$.data.price").value(150000))
+                .andExpect(jsonPath("$.data.productAddressApiResponseList[0].name").value("홍길동"));
+    }
+
+    @Test
+    void 판매_확정_화면이_호출하는_주소로_상품과_내_배송지를_조회한다() throws Exception {
+        Product product = saveProductWithImage();
+        saveAddress(me);
+
+        mvc.perform(get("/api/pro_sellfinal/{productId}/{customerId}/{size}/{price}", product.getId(), me.getId(), "270", 150000).with(as(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Jordan 1"))
+                .andExpect(jsonPath("$.data.modelNumber").value("555088-134"))
+                .andExpect(jsonPath("$.data.originFileName").value("jordan.png"))
+                .andExpect(jsonPath("$.data.price").value(150000))
+                .andExpect(jsonPath("$.data.productAddressApiResponseList[0].name").value("홍길동"));
+    }
+
+    @Test
+    void 구매_판매_확정_정보는_다른_회원_id로_조회할_수_없다() throws Exception {
+        Product product = saveProductWithImage();
+
+        mvc.perform(get("/api/pro_buyfinal/{productId}/{customerId}/{size}/{price}/{date}", product.getId(), other.getId(), "270", 150000, 30).with(as(me)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/pro_sellfinal/{productId}/{customerId}/{size}/{price}", product.getId(), other.getId(), "270", 150000).with(as(me)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 찜_팝업과_관리자_상품_상세는_상품_이름과_이미지_파일명을_돌려준다() throws Exception {
+        Product product = saveProductWithImage();
+
+        mvc.perform(get("/api/pro_userlist_cart/{productId}/{customerId}", product.getId(), me.getId()).with(as(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(product.getId()))
+                .andExpect(jsonPath("$.data.name").value("Jordan 1"))
+                .andExpect(jsonPath("$.data.korName").value("조던 1"))
+                .andExpect(jsonPath("$.data.origFileName").value("jordan.png"));
+        mvc.perform(get("/api/pro_ad_detail/{id}", product.getId()).with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.proimgPathApiResponseList[0].origFileName").value("jordan.png"));
+    }
+
     // ---------- 회원 정보 수정 ----------
 
     @Test
@@ -457,6 +512,13 @@ class ApiAccessControlTest {
                 .type(CustomerType.일반)
                 .role(role)
                 .build());
+    }
+
+    private Product saveProductWithImage() {
+        Product product = productRepository.save(Product.builder().name("Jordan 1").korName("조던 1").modelNumber("555088-134").build());
+        proImgRepository.save(com.project.kream.Model.Entity.ProImg.builder()
+                .origFileName("jordan.png").filePath("/tmp/jordan.png").fileSize(1L).product(product).build());
+        return product;
     }
 
     private Address saveAddress(Customer owner) {

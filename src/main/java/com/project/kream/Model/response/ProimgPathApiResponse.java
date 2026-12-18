@@ -8,6 +8,6 @@ public class ProimgPathApiResponse {
     private String origFileName;
 
     public ProimgPathApiResponse(ProImg proImg) {
-        this.origFileName = origFileName;
+        this.origFileName = proImg.getOrigFileName();
     }
 }

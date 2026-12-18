@@ -27,7 +27,7 @@
         const price = $('#price').val();
         const date = $('#date').val();
         const checkId = $('#checkId').val();
-        axios.get('/api/pro_sellfinal/'+productId+"/"+sessionId+"/"+size+"/"+price+"/"+date+"/"+checkId)
+        axios.get('/api/pro_sellfinal/'+productId+"/"+sessionId+"/"+size+"/"+price)
             .then(function (response) {
                 console.log(response);
                 let size_txt = response.data.data.size;

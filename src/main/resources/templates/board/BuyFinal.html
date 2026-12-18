@@ -304,7 +304,7 @@
         const price = $('#price').val();
         const date = $('#date').val();
         const checkId = $('#checkId').val();
-        axios.get('/api/pro_buyfinal/' + productId  + '/' + sessionId +  '/'+ size  +'/'+  price + '/' + date + '/' + checkId)
+        axios.get('/api/pro_buyfinal/' + productId  + '/' + sessionId +  '/'+ size  +'/'+  price + '/' + date)
             .then(function (response){
                 let model_num = response.data.data.modelNumber;
                 let title = response.data.data.name;

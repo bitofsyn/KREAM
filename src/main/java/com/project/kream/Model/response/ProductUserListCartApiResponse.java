@@ -14,10 +14,10 @@ public class ProductUserListCartApiResponse {
     private List<ProductSizeApiResponse> productSizeApiResponseList;
 
     public ProductUserListCartApiResponse(Product product, List<ProductSizeApiResponse> productSizeApiResponseList) {
-        this.id = id;
-        this.korName = korName;
-        this.name = name;
-        this.origFileName = origFileName;
+        this.id = product.getId();
+        this.korName = product.getKorName();
+        this.name = product.getName();
+        this.origFileName = product.getProImgList().get(0).getOrigFileName();
         this.productSizeApiResponseList = productSizeApiResponseList;
     }
 }

@@ -22,17 +22,17 @@ public class ProductSellFinalResponse {
     private List<ProductAddressApiResponse> productAddressApiResponseList;
 
     public ProductSellFinalResponse(Product product, Account account, String size, Long price, List<ProductAddressApiResponse> productAddressApiResponseList) {
-        this.id = id;
-        this.name = name;
-        this.korName = korName;
-        this.originFileName = originFileName;
+        this.id = product.getId();
+        this.name = product.getName();
+        this.korName = product.getKorName();
+        this.originFileName = product.getProImgList().get(0).getOrigFileName();
         this.size = size;
-        this.modelNumber = modelNumber;
-        this.accountName = accountName;
-        this.accountId = accountId;
+        this.modelNumber = product.getModelNumber();
+        this.accountName = account.getName();
+        this.accountId = account.getId();
         this.price = price;
-        this.bank = bank;
-        this.accountNumber = accountNumber;
+        this.bank = account.getBank();
+        this.accountNumber = account.getAccountNumber();
         this.productAddressApiResponseList = productAddressApiResponseList;
     }
 }
