@@ -369,7 +369,7 @@ function likeToggle1(styleId){
     let id = document.getElementById(styleId);
     console.log(id);
     if(sessionId!=null){
-        axios.get('/api/styleLike_like/'+sessionId+'/'+styleId,{
+        axios.post('/api/styleLike_like/'+sessionId+'/'+styleId,{
         }).then(function(response){
             let like = response.data;
             id.innerText = like;
@@ -384,7 +384,7 @@ function reLikeToggle1(replyId){
     let id = document.getElementById('0'+replyId);
 
     if(sessionId!=null){
-        axios.get('/api/replyLike_like/'+sessionId+'/'+replyId,{
+        axios.post('/api/replyLike_like/'+sessionId+'/'+replyId,{
 
         }).then(function(response){
             console.log(response);
@@ -402,7 +402,7 @@ function reReLikeToggle1(replyId){
     let id = document.getElementById('00'+replyId);
 
     if(sessionId!=null){
-        axios.get('/api/replyLike_like/'+sessionId+'/'+replyId,{
+        axios.post('/api/replyLike_like/'+sessionId+'/'+replyId,{
 
         }).then(function(response){
             console.log(response);
@@ -469,7 +469,7 @@ $(document).on('click', '.p_sub_comment_view_smile', function () {
 /* 팔로우 팔로잉 클릭 함수 */
 function sendFollow(customerId){
     if(sessionId!=null){
-        axios.get('/api/follow_link/'+customerId+'/'+sessionId,{
+        axios.post('/api/follow_link/'+customerId+'/'+sessionId,{
         }).then(function(){
         });
         location.reload();

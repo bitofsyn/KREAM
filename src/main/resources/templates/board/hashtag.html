@@ -476,7 +476,7 @@
         let id = document.getElementById(styleId);
         console.log(id);
         if(sessionId!=null){
-            axios.get('/api/styleLike_like/'+sessionId+'/'+styleId,{
+            axios.post('/api/styleLike_like/'+sessionId+'/'+styleId,{
             }).then(function(response){
                 let likeCnt = response.data;
                 id.innerText = likeCnt;

@@ -9,6 +9,7 @@ import com.project.kream.Model.response.StyleLikeApiResponse;
 import com.project.kream.Service.StyleLikeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +19,7 @@ public class StyleLikeRestController extends CrudController<StyleLikeApiRequest,
     private final StyleLikeService styleLikeService;
 
     @PreAuthorize("@guard.self(#customerId)")
-    @GetMapping("/api/styleLike_like/{customerId}/{styleId}")
+    @PostMapping("/api/styleLike_like/{customerId}/{styleId}")
     public Long like(@PathVariable Long customerId, @PathVariable Long styleId) {
         return styleLikeService.like(customerId, styleId);
     }

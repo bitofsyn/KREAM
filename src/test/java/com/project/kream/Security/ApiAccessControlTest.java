@@ -43,6 +43,7 @@ class ApiAccessControlTest {
     @Autowired CustomerRepository customerRepository;
     @Autowired AddressRepository addressRepository;
     @Autowired CartRepository cartRepository;
+    @Autowired com.project.kream.Repository.FollowRepository followRepository;
     @Autowired com.project.kream.Repository.StyleCustomerRepository styleCustomerRepository;
     @Autowired ProductRepository productRepository;
     @Autowired PasswordEncoder passwordEncoder;
@@ -54,6 +55,7 @@ class ApiAccessControlTest {
     @BeforeEach
     void setUp() {
         cartRepository.deleteAll();
+        followRepository.deleteAll();
         addressRepository.deleteAll();
         styleCustomerRepository.deleteAll();
         customerRepository.deleteAll();
@@ -227,9 +229,30 @@ class ApiAccessControlTest {
 
     @Test
     void 다른_회원_id로_좋아요나_팔로우를_할_수_없다() throws Exception {
-        mvc.perform(get("/api/styleLike_like/{customerId}/{styleId}", other.getId(), 1).with(as(me))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/replyLike_like/{customerId}/{replyId}", other.getId(), 1).with(as(me))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/follow_link/{followingId}/{followerId}", me.getId(), other.getId()).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/styleLike_like/{customerId}/{styleId}", other.getId(), 1).with(as(me)).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/replyLike_like/{customerId}/{replyId}", other.getId(), 1).with(as(me)).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/follow_link/{followingId}/{followerId}", me.getId(), other.getId()).with(as(me)).with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 팔로우는_POST로_누를_때마다_켜지고_꺼진다() throws Exception {
+        mvc.perform(post("/api/follow_link/{followingId}/{followerId}", other.getId(), me.getId()).with(as(me)).with(csrf()))
+                .andExpect(status().isOk()).andExpect(content().string("true"));
+        assertThat(followRepository.existsByFollowingIdAndFollowerId(other.getId(), me.getId())).isTrue();
+
+        mvc.perform(post("/api/follow_link/{followingId}/{followerId}", other.getId(), me.getId()).with(as(me)).with(csrf()))
+                .andExpect(status().isOk()).andExpect(content().string("false"));
+        assertThat(followRepository.existsByFollowingIdAndFollowerId(other.getId(), me.getId())).isFalse();
+    }
+
+    @Test
+    void 좋아요와_팔로우는_GET이나_토큰_없는_요청으로는_바뀌지_않는다() throws Exception {
+        mvc.perform(get("/api/follow_link/{followingId}/{followerId}", other.getId(), me.getId()).with(as(me))).andExpect(status().isMethodNotAllowed());
+        mvc.perform(get("/api/styleLike_like/{customerId}/{styleId}", me.getId(), 1).with(as(me))).andExpect(status().isMethodNotAllowed());
+        mvc.perform(get("/api/replyLike_like/{customerId}/{replyId}", me.getId(), 1).with(as(me))).andExpect(status().isMethodNotAllowed());
+        mvc.perform(post("/api/follow_link/{followingId}/{followerId}", other.getId(), me.getId()).with(as(me))).andExpect(status().isForbidden());
+
+        assertThat(followRepository.existsByFollowingIdAndFollowerId(other.getId(), me.getId())).isFalse();
     }
 
     @Test

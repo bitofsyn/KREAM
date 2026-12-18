@@ -9,6 +9,7 @@ import com.project.kream.Service.FollowService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +19,7 @@ public class FollowRestController extends CrudController<FollowApiRequest, Follo
     private final FollowService followService;
 
     @PreAuthorize("@guard.self(#followerId)")
-    @GetMapping("/api/follow_link/{followingId}/{followerId}")
+    @PostMapping("/api/follow_link/{followingId}/{followerId}")
     public boolean link(@PathVariable Long followingId, @PathVariable Long followerId) {
         return followService.link(followingId, followerId);
     }

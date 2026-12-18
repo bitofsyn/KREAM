@@ -534,7 +534,7 @@
         if(sesessionId==null){
             location.href='/login';
         }else{
-            axios.get('/api/styleLike_like/'+sesessionId+"/"+styleId,{
+            axios.post('/api/styleLike_like/'+sesessionId+"/"+styleId,{
             }).then(function (response) {
                 console.log(response)
                 let like = response.data;
@@ -567,7 +567,7 @@
         const sesessionId3 = sessionStorage.getItem('userid');
         let followerId = sesessionId3; // 본인
         let followingId = $('#idx').val();
-        axios.get('/api/follow_link/'+ followingId +'/' + followerId).then(function (response){
+        axios.post('/api/follow_link/'+ followingId +'/' + followerId).then(function (response){
             console.log(response);
             if(response.data == true){
                 const followbtn = document.getElementById("profile_button");
@@ -590,7 +590,7 @@
         let followerId = sesessionId4;
         let followingId = id;
         let subBtn = document.getElementById(followingId);
-        axios.get('/api/follow_link/' + followingId+ '/' + followerId).then(function (response) {
+        axios.post('/api/follow_link/' + followingId+ '/' + followerId).then(function (response) {
             if (response.data==true) {
                 subBtn.innerText = "팔로잉";
                 subBtn.style.backgroundColor = "white";

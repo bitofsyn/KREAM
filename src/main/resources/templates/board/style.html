@@ -449,7 +449,7 @@
         if(customerId==null){
             location.href='/login';
         }else{
-            axios.get('/api/styleLike_like/'+customerId+"/"+styleId,{
+            axios.post('/api/styleLike_like/'+customerId+"/"+styleId,{
             }).then(function (response) {
                 console.log(response)
                 let like = response.data;

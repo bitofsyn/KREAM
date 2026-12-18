@@ -9,6 +9,7 @@ import com.project.kream.Repository.ReplyLikeRepository;
 import com.project.kream.Service.ReplyLikeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +19,7 @@ public class ReplyLikeRestController extends CrudController<ReplyLikeApiRequest,
     private final ReplyLikeService replyLikeService;
 
     @PreAuthorize("@guard.self(#customerId)")
-    @GetMapping("/api/replyLike_like/{customerId}/{replyId}")
+    @PostMapping("/api/replyLike_like/{customerId}/{replyId}")
     public Long like(@PathVariable Long customerId, @PathVariable Long replyId){
         return replyLikeService.like(customerId, replyId);
     }

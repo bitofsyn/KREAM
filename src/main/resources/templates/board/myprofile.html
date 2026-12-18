@@ -480,7 +480,7 @@
         if(customerId==null){
             location.href='/login';
         }else{
-            axios.get('/api/styleLike_like/'+customerId+"/"+styleId,{
+            axios.post('/api/styleLike_like/'+customerId+"/"+styleId,{
             }).then(function (response) {
                 console.log(response)
                 let like = response.data;
@@ -512,7 +512,7 @@
         let followingId =  $('#idx').val();
         let index = $(".p_btnbox").index(this);
 
-        axios.get('/api/follow_link/' + followingId+ '/' + followerId).then(function () {
+        axios.post('/api/follow_link/' + followingId+ '/' + followerId).then(function () {
 
             if (follow[index] != 1) {
                 followBoolean = false;
