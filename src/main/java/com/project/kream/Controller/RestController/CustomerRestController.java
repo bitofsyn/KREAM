@@ -89,9 +89,10 @@ public class CustomerRestController extends CrudController<CustomerApiRequest, C
         return customerService.List(customerType, pageable);
     }
     // 비밀번호 찾기
-    @GetMapping("/api/customer_searchpw/{email}/{hp}")
-    public void searchPW(@PathVariable String email, @PathVariable String hp){
-        customerService.searchPW(email, hp);
+    // 비밀번호를 바꾸는 요청이므로 POST 로 받고, 이메일·전화번호는 주소 대신 본문으로 받는다
+    @PostMapping("/api/customer_searchpw")
+    public void searchPW(@RequestBody Header<CustomerApiRequest> request){
+        customerService.searchPW(request.getData().getEmail(), request.getData().getHp());
     }
 
     // 이메일 찾기

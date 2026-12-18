@@ -48,12 +48,12 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
             "/api/style_hit_list/**", "/api/style_user_list/**", "/api/style_hash_list/**",
             "/api/style_detailList/**", "/api/style_detail_user_List/**", "/api/style_search",
             "/api/style_detail/**", "/api/style_customer_detail/**", "/api/st_reply_pop/**",
-            "/api/customer_searchpw/**", "/api/customer_searchEmail/**"
+            "/api/customer_searchEmail/**"
     };
 
-    /** 로그인 없이 호출할 수 있는 POST API (회원가입, 상품 검색) */
+    /** 로그인 없이 호출할 수 있는 POST API (회원가입, 비밀번호 찾기, 상품 검색) */
     private static final String[] PUBLIC_POST_API = {
-            "/api/customer_register",
+            "/api/customer_register", "/api/customer_searchpw",
             "/api/pro_userlist", "/api/pro_usersearchlist/**", "/api/pro_searchlist/**", "/api/pro_style_searchlist/**"
     };
 

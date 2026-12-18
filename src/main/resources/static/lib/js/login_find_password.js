@@ -46,11 +46,12 @@ $("#find_btn").on("click", function() {
     let hp = $("#tell_input").val();
     let email = $("#email_input").val();
 
-    axios.request({
-        method:"GET",
-        url:"/api/customer_searchpw/"+email+"/"+hp
-    }).then(
-        alert('메일로 임시비밀번호를 발송했습니다.'),
-            window.location = "/login"
-    )
+    // 요청이 끝난 뒤에 이동한다. 가입 여부가 드러나지 않도록 결과와 무관하게 같은 안내를 보여 준다.
+    const done = function () {
+        alert('입력하신 정보와 일치하는 계정이 있으면 메일로 임시비밀번호를 발송합니다.');
+        window.location = "/login";
+    };
+    axios.post("/api/customer_searchpw", {
+        data: { email: email, hp: hp }
+    }).then(done).catch(done);
 });

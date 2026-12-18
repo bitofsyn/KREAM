@@ -288,4 +288,4 @@ cp src/main/resources/application-local.properties.example src/main/resources/ap
 ### 보완할 점
 - 키워드 검색은 `LIKE '%키워드%'` 구조라 개선 폭이 작았습니다. 전문 검색 도입과 필터 검색 페이징, AWS 배포 환경에서의 재측정이 남아 있습니다.
 - 카드 정보가 평문으로 저장됩니다. 결제 정보 저장 방식 변경이 남아 있습니다.
-- 비밀번호 찾기·구매/판매 확정처럼 GET 으로 상태를 바꾸는 API 가 일부 남아 있어, POST 로 바꾸는 작업이 필요합니다. (좋아요·팔로우는 전환 완료)
+- SMS 발송(`/api/send_sms`)은 아직 GET 으로 동작해 CSRF 보호 대상이 아닙니다. 발송 횟수 제한과 함께 POST 전환이 남아 있습니다.

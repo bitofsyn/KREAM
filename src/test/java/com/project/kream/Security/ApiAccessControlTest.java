@@ -47,6 +47,7 @@ class ApiAccessControlTest {
     @Autowired com.project.kream.Repository.StyleCustomerRepository styleCustomerRepository;
     @Autowired ProductRepository productRepository;
     @Autowired PasswordEncoder passwordEncoder;
+    @org.springframework.boot.test.mock.mockito.MockBean org.springframework.mail.javamail.JavaMailSender mailSender;
 
     Customer me;
     Customer other;
@@ -406,8 +407,33 @@ class ApiAccessControlTest {
 
     @Test
     void 비밀번호_찾기는_일치하는_회원이_없어도_같은_응답을_준다() throws Exception {
-        mvc.perform(get("/api/customer_searchpw/{email}/{hp}", "nobody@kream.test", "01000000000"))
+        mvc.perform(post("/api/customer_searchpw").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"email\":\"nobody@kream.test\",\"hp\":\"01000000000\"}}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비밀번호_찾기는_이메일과_전화번호가_맞으면_임시_비밀번호로_바꾸고_메일을_보낸다() throws Exception {
+        String before = customerRepository.findById(me.getId()).orElseThrow().getUserpw();
+
+        mvc.perform(post("/api/customer_searchpw").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"email\":\"" + me.getEmail() + "\",\"hp\":\"" + me.getHp() + "\"}}"))
+                .andExpect(status().isOk());
+
+        org.mockito.Mockito.verify(mailSender).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
+        assertThat(customerRepository.findById(me.getId()).orElseThrow().getUserpw()).isNotEqualTo(before);
+    }
+
+    @Test
+    void 비밀번호_찾기는_GET이나_토큰_없는_요청으로는_동작하지_않는다() throws Exception {
+        String before = customerRepository.findById(me.getId()).orElseThrow().getUserpw();
+        String body = "{\"data\":{\"email\":\"" + me.getEmail() + "\",\"hp\":\"" + me.getHp() + "\"}}";
+
+        mvc.perform(get("/api/customer_searchpw/{email}/{hp}", me.getEmail(), me.getHp())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/customer_searchpw").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+
+        org.mockito.Mockito.verifyNoInteractions(mailSender);
+        assertThat(customerRepository.findById(me.getId()).orElseThrow().getUserpw()).isEqualTo(before);
     }
 
     // ---------- helper ----------
